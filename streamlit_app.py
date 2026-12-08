@@ -40,7 +40,6 @@ BLUE_DEEP = "#0047B3"
 BLUE_BG = "#F0F6FF"
 BLUE_CARD = "#FFFFFF"
 BLUE_TEXT = "#0F172A"
-BLUE_LIGHT_ACCENT = "#DCEBFF"
 
 st.markdown(
     f"""
@@ -53,6 +52,42 @@ st.markdown(
     section[data-testid="stSidebar"] {{
         background-color: #E2EEFF;
         border-right: 1px solid #B6D4FE;
+    }}
+    /* Blue styling for radio & slider in sidebar */
+    section[data-testid="stSidebar"] [data-baseweb="radio"] div:first-child {{
+        border-color: #0066FF !important;
+    }}
+    section[data-testid="stSidebar"] div[role="slider"] {{
+        background-color: #0066FF !important;
+    }}
+    /* Vertical Sidebar Navigation Buttons */
+    section[data-testid="stSidebar"] .stButton > button {{
+        width: 100%;
+        text-align: left;
+        justify-content: flex-start;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.90rem;
+        padding: 0.6rem 0.9rem;
+        margin-bottom: 4px;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 2px 6px rgba(0, 82, 204, 0.10);
+    }}
+    section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
+        background: linear-gradient(135deg, #0066FF 0%, #0047B3 100%);
+        color: #FFFFFF;
+        border: 1px solid #0047B3;
+        box-shadow: 0 4px 12px rgba(0, 102, 255, 0.35);
+    }}
+    section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
+        background-color: #FFFFFF;
+        color: #0047B3;
+        border: 1.5px solid #99C2FF;
+    }}
+    section[data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {{
+        background-color: #E6F0FF;
+        border-color: #0066FF;
+        color: #003380;
     }}
     .blue-header {{
         background: linear-gradient(135deg, #007BFF 0%, #0052CC 55%, #002B80 100%);
@@ -75,32 +110,6 @@ st.markdown(
         margin: 4px 0 0 0;
         font-size: 0.95rem;
         color: #E0EEFF;
-    }}
-    /* Navigation Button Bar Styling (matching Pic 2 pill/rounded buttons) */
-    div[data-testid="stHorizontalBlock"] .stButton > button {{
-        width: 100%;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 0.88rem;
-        padding: 0.55rem 0.75rem;
-        transition: all 0.2s ease-in-out;
-        box-shadow: 0 2px 6px rgba(0, 82, 204, 0.12);
-    }}
-    div[data-testid="stHorizontalBlock"] .stButton > button[kind="primary"] {{
-        background: linear-gradient(135deg, #0066FF 0%, #0047B3 100%);
-        color: #FFFFFF;
-        border: 1px solid #0047B3;
-        box-shadow: 0 4px 12px rgba(0, 102, 255, 0.35);
-    }}
-    div[data-testid="stHorizontalBlock"] .stButton > button[kind="secondary"] {{
-        background-color: #FFFFFF;
-        color: #0047B3;
-        border: 1.5px solid #99C2FF;
-    }}
-    div[data-testid="stHorizontalBlock"] .stButton > button[kind="secondary"]:hover {{
-        background-color: #E6F0FF;
-        border-color: #0066FF;
-        color: #003380;
     }}
     .kpi-card {{
         background-color: {BLUE_CARD};
@@ -223,7 +232,7 @@ poverty_df = load_poverty_data()
 decent_work_df = load_decent_work_data()
 
 # ==========================================
-# NAVIGATION STATE & BUTTON BAR (FORMAT LIKE PIC 2)
+# VERTICAL SIDEBAR NAVIGATION BUTTONS
 # ==========================================
 NAV_OPTIONS = [
     ("All Modules", "All Modules (Complete Dashboard)"),
@@ -245,6 +254,19 @@ with st.sidebar:
         index=0,
     )
     st.markdown("---")
+    st.markdown("**Navigation**")
+    for idx, (short_label, full_module) in enumerate(NAV_OPTIONS):
+        is_active = st.session_state.active_tab == full_module
+        if st.button(
+            short_label,
+            key=f"sidebar_nav_btn_{idx}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.active_tab = full_module
+            st.rerun()
+
+    st.markdown("---")
     min_families_scatter = st.slider(
         "Scatter Plot Min Poor Families (2021)",
         min_value=0,
@@ -254,23 +276,7 @@ with st.sidebar:
     )
 
 is_mobile = view_mode == "Mobile Compact View"
-
-# Top horizontal button bar matching the button format in Pic 2
-btn_cols = st.columns(2 if is_mobile else len(NAV_OPTIONS))
-for idx, (short_label, full_module) in enumerate(NAV_OPTIONS):
-    col = btn_cols[idx % (2 if is_mobile else len(NAV_OPTIONS))]
-    is_active = st.session_state.active_tab == full_module
-    if col.button(
-        short_label,
-        key=f"nav_btn_{idx}",
-        type="primary" if is_active else "secondary",
-        use_container_width=True,
-    ):
-        st.session_state.active_tab = full_module
-        st.rerun()
-
 nav_section = st.session_state.active_tab
-st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
 # ==========================================
 # MODEL TRAINING PIPELINES
