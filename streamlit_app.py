@@ -511,7 +511,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         unsafe_allow_html=True,
     )
 
-    c1, c2 = st.columns(1 if is_mobile else [1.3, 1])
+    c1, c2 = (st.container(), st.container()) if is_mobile else st.columns([1.3, 1])
 
     with c1:
         fig_bar = px.bar(
@@ -594,7 +594,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
         unsafe_allow_html=True,
     )
 
-    col_tbl, col_chart = st.columns(1 if is_mobile else [1, 1.2])
+    col_tbl, col_chart = (st.container(), st.container()) if is_mobile else st.columns([1, 1.2])
 
     with col_tbl:
         st.markdown("**Poverty Model Performance Comparison (Target: `High_Poverty_2021`)**")
@@ -645,7 +645,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. ROC Curve & AUC Analy
     )
 
     fpr_nb, tpr_nb, auc_nb, fpr_dt, tpr_dt, auc_dt = pov_res["roc"]
-    roc_c1, roc_c2 = st.columns(1 if is_mobile else 2)
+    roc_c1, roc_c2 = (st.container(), st.container()) if is_mobile else st.columns(2)
 
     with roc_c1:
         fig_roc_pov = go.Figure()
@@ -749,7 +749,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. Confusion Matrices (P
         return fig
 
     st.markdown("**A. Poverty Dataset Confusion Matrices**")
-    p_cm_cols = st.columns(1 if is_mobile else 2)
+    p_cm_cols = [st.container(), st.container()] if is_mobile else st.columns(2)
     with p_cm_cols[0]:
         st.plotly_chart(
             plot_cm_heatmap(pov_res["cm_nb"], "Poverty: Gaussian Naive Bayes", ["Low Poverty", "High Poverty"]),
@@ -762,9 +762,9 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. Confusion Matrices (P
         )
 
     st.markdown("**B. Decent Work Dataset Confusion Matrices (4 Models)**")
-    dw_cm_cols = st.columns(1 if is_mobile else 4)
+    dw_cm_cols = [st.container() for _ in range(4)] if is_mobile else st.columns(4)
     for idx, (m_name, res) in enumerate(dw_res.items()):
-        with dw_cm_cols[idx % (1 if is_mobile else 4)]:
+        with dw_cm_cols[idx]:
             st.plotly_chart(
                 plot_cm_heatmap(res["cm"], f"Decent Work: {m_name}", ["Low", "High"]),
                 use_container_width=True,
@@ -779,7 +779,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Decent Work Analytics
         unsafe_allow_html=True,
     )
 
-    dw_c1, dw_c2 = st.columns(1 if is_mobile else [1.1, 1.2])
+    dw_c1, dw_c2 = (st.container(), st.container()) if is_mobile else st.columns([1.1, 1.2])
 
     with dw_c1:
         st.markdown("**Decent Work Model Evaluation Matrix**")
