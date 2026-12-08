@@ -1,156 +1,220 @@
-import io
-import zipfile
-import requests
+import os
+import joblib
 import numpy as np
 import pandas as pd
-import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-
+import streamlit as st
+from sklearn.metrics import (
+    accuracy_score,
+    auc,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_curve,
+)
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
 from sklearn.naive_bayes import GaussianNB
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    roc_curve,
-    auc,
-    confusion_matrix,
-)
+from sklearn.preprocessing import LabelEncoder, StandardScaler
 
-# -----------------------------------------------------------------------------
-# PAGE CONFIGURATION (Mobile & Desktop Responsive)
-# -----------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Poverty & Decent Work Analytics",
-    page_icon="📊",
+    page_title="Poverty & Decent Work | Predictive Analytics Portal",
+    page_icon="🌱",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Custom CSS for clean mobile-responsive cards and styling
-st.markdown(
-    """
-    <style>
-    .main {
-        background-color: #F8FAFC;
-    }
-    .metric-card {
-        background-color: #FFFFFF;
-        padding: 1rem 1.25rem;
-        border-radius: 0.75rem;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        margin-bottom: 0.75rem;
-    }
-    .metric-title {
-        font-size: 0.85rem;
-        color: #64748B;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.025em;
-    }
-    .metric-value {
-        font-size: 1.6rem;
-        font-weight: 700;
-        color: #0F172A;
-        margin-top: 0.25rem;
-    }
-    .metric-delta {
-        font-size: 0.8rem;
-        color: #10B981;
-        font-weight: 500;
-    }
-    /* Responsive adjustments for mobile screens */
-    @media (max-width: 768px) {
-        .metric-value {
-            font-size: 1.3rem;
-        }
-        .block-container {
-            padding-top: 1.5rem;
-            padding-left: 0.75rem;
-            padding-right: 0.75rem;
-        }
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+# Resolve dataset and model paths relative to streamlit_dashboard/
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+DATA_PATH = os.path.join(BASE_DIR, "data", "Integrated_Survey_on_Labor_and_Employment_Cleaned.csv")
+MODEL_DIR = os.path.join(BASE_DIR, "ml_pipeline", "models")
+OUTPUT_DIR = os.path.join(BASE_DIR, "ml_pipeline", "outputs")
 
-# -----------------------------------------------------------------------------
-# DATA LOADING & FALLBACK
-# -----------------------------------------------------------------------------
-@st.cache_data(show_spinner="Fetching Philippine Poverty Dataset...")
-def load_data():
-    url = "https://github.com/camansochristyjean-dev/poverty/archive/refs/heads/main.zip"
-    try:
-        response = requests.get(url, timeout=15)
-        response.raise_for_status()
-        with zipfile.ZipFile(io.BytesIO(response.content)) as z:
-            with z.open("poverty-main/poverty_dataset_clean.csv") as f:
-                df = pd.read_csv(f)
-        return df, "GitHub Repository (Live)"
-    except Exception:
-        # Fallback embedded sample matching the exact schema if offline
-        data = {
-            "Region": [
-                "PHILIPPINES", "National Capital Region (NCR)", "Cordillera Administrative Region (CAR)",
-                "Region I (Ilocos Region)", "Region II (Cagayan Valley)", "Region III (Central Luzon)",
-                "Region IV-A (CALABARZON)", "MIMAROPA Region", "Region V (Bicol Region)",
-                "Region VI (Western Visayas)", "Region VII (Central Visayas)", "Region VIII (Eastern Visayas)",
-                "Region IX (Zamboanga Peninsula)", "Region X (Northern Mindanao)", "Region XI (Davao Region)",
-                "Region XII (SOCCSKSARGEN)", "Region XIII (Caraga)", "Bangsamoro Autonomous Region in Muslim Mindanao (BARMM)",
-                "City Of Manila", "City Of Mandaluyong", "City Of Marikina", "Basilan",
-                "Lanao del Sur", "Maguindanao", "Sulu", "Tawi-tawi"
-            ],
-            "Geo_Level": [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 2, 2, 2, 2, 2],
-            "Threshold_2018": [12638, 14102, 12832, 12854, 12212, 13442, 13847, 11641, 12232, 12194, 12699, 12344, 12553, 12369, 12939, 12299, 12445, 13415, 14102, 14102, 14102, 12715, 14786, 12765, 13929, 9881],
-            "Threshold_2021": [14498, 16625, 14231, 14746, 14132, 15644, 15984, 13265, 13845, 13965, 14756, 13788, 13865, 14356, 14654, 13954, 13895, 14685, 16625, 16625, 16625, 13731, 14627, 12844, 15363, 13333],
-            "Poor_Families_2018": [4039.4, 156.9, 45.2, 120.4, 105.3, 210.5, 245.8, 115.6, 310.2, 265.4, 240.1, 275.3, 230.4, 215.6, 185.2, 250.3, 160.4, 365.9, 25.8, 1.6, 4.0, 41.0, 121.2, 92.5, 97.5, 13.7],
-            "Poor_Families_2021": [4739.8, 182.5, 41.8, 155.6, 118.9, 295.4, 340.2, 138.4, 355.8, 312.7, 325.6, 260.4, 245.1, 248.9, 210.4, 278.5, 175.2, 274.0, 9.9, 1.5, 3.6, 31.3, 20.4, 82.8, 111.2, 28.3],
-            "CV_2018": [1.2, 5.6, 8.2, 6.5, 7.1, 5.8, 5.4, 7.8, 4.9, 5.2, 5.9, 5.1, 6.2, 5.7, 6.4, 5.5, 6.8, 4.8, 20.1, 31.4, 14.0, 7.5, 6.2, 7.4, 8.1, 10.1],
-            "CV_2021": [1.3, 4.8, 7.9, 6.1, 6.8, 5.2, 4.9, 7.2, 4.6, 4.9, 5.3, 5.4, 6.0, 5.5, 6.1, 5.3, 6.5, 5.2, 21.1, 25.1, 16.6, 7.5, 12.4, 9.6, 8.7, 12.5],
-            "SE_2018": [47.0, 8.8, 3.7, 7.8, 7.5, 12.2, 13.3, 9.0, 15.2, 13.8, 14.2, 14.0, 14.3, 12.3, 11.8, 13.8, 10.9, 17.5, 5.2, 0.5, 0.6, 3.1, 7.5, 6.9, 7.9, 1.4],
-            "SE_2021": [61.5, 8.8, 3.3, 9.5, 8.1, 15.4, 16.7, 10.0, 16.4, 15.3, 17.3, 14.1, 14.7, 13.7, 12.8, 14.8, 11.4, 14.2, 2.1, 0.4, 0.6, 2.3, 2.5, 7.9, 9.6, 3.5],
-            "CI_Lower_2018": [3962.1, 142.4, 39.1, 107.6, 93.0, 190.4, 223.9, 100.8, 285.2, 242.7, 216.7, 252.3, 206.9, 195.4, 165.8, 227.6, 142.5, 337.1, 17.2, 0.8, 3.0, 35.9, 108.8, 81.2, 84.5, 11.4],
-            "CI_Lower_2021": [4638.6, 168.1, 36.4, 140.0, 105.6, 270.1, 312.7, 122.0, 328.8, 287.5, 297.1, 237.2, 220.9, 226.4, 189.3, 254.2, 156.4, 250.6, 6.5, 0.9, 2.6, 27.5, 16.2, 69.8, 95.4, 22.5],
-            "CI_Upper_2018": [4116.7, 171.4, 51.3, 133.2, 117.6, 230.6, 267.7, 130.4, 335.2, 288.1, 263.5, 298.3, 253.9, 235.8, 204.6, 273.0, 178.3, 394.7, 34.4, 2.4, 5.0, 46.1, 133.6, 103.8, 110.6, 15.9],
-            "CI_Upper_2021": [4841.1, 197.0, 47.2, 171.2, 132.2, 320.7, 367.7, 154.8, 382.8, 337.9, 354.1, 283.6, 269.3, 271.4, 231.5, 302.8, 194.0, 297.4, 13.4, 2.2, 4.6, 35.2, 24.5, 95.8, 127.1, 34.2],
-        }
-        df = pd.DataFrame(data)
-        df["Threshold_Change"] = df["Threshold_2021"] - df["Threshold_2018"]
-        df["Threshold_Change_Pct"] = ((df["Threshold_Change"] / df["Threshold_2018"]) * 100).round(2)
-        df["Poor_Families_Change"] = (df["Poor_Families_2021"] - df["Poor_Families_2018"]).round(1)
-        df["Poor_Families_Change_Pct"] = ((df["Poor_Families_Change"] / df["Poor_Families_2018"]) * 100).round(2)
-        df["Poverty_Increased"] = (df["Poor_Families_Change"] > 0).astype(int)
-        df["High_Poverty_2021"] = (df["Poor_Families_2021"] > df["Poor_Families_2021"].median()).astype(int)
-        df["High_Threshold_2021"] = (df["Threshold_2021"] > df["Threshold_2021"].median()).astype(int)
-        return df, "Embedded Fallback Dataset"
+# Custom SVG Poverty & Decent Work Logo (Mint Green & Warm Gold motif matching Image 1)
+POVERTY_LOGO_SVG = """
+<svg width="52" height="52" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mintLeafGrad" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="55%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+    <linearGradient id="goldRoofGrad" x1="16" y1="12" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <path d="M14 27L32 13L50 27" stroke="url(#goldRoofGrad)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="24.5" r="3.5" fill="#FDE68A"/>
+  <path d="M25.5 34.5C25.5 31.2 28.4 29 32 29C35.6 29 38.5 31.2 38.5 34.5" stroke="#A7F3D0" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M12 37C12 47.5 20.5 54 32 54C26.5 48.5 22 43.5 19.5 36.5C17.2 35.8 14.3 36 12 37Z" fill="url(#mintLeafGrad)"/>
+  <path d="M52 37C52 47.5 43.5 54 32 54C37.5 48.5 42 43.5 44.5 36.5C46.8 35.8 49.7 36 52 37Z" fill="url(#mintLeafGrad)"/>
+  <path d="M32 39V53" stroke="#ECFDF5" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
+"""
 
-df, data_source_label = load_data()
 
-# Engineer Decent Work & Economic Vulnerability Target (SDG 8 Proxy from Dataset)
-# Combines high living wage threshold pressure (High_Threshold_2021) & poverty vulnerability
-df["Decent_Work_Deficit"] = (
-    ((df["Threshold_Change_Pct"] > df["Threshold_Change_Pct"].median()) & (df["Poor_Families_2021"] > df["Poor_Families_2021"].quantile(0.35)))
-    | (df["High_Threshold_2021"] == 1)
-).astype(int)
+@st.cache_data
+def load_dataset():
+    df = pd.read_csv(DATA_PATH)
+    df["Salary_Num"] = df["Monthly_Salary_PHP"].astype(str).str.replace(",", "").astype(float)
+    region_map = {i: f"Region/City {i}" for i in range(1, 11)}
+    df["Region_Name"] = df["City_Municipality"].map(region_map).fillna(df["City_Municipality"].astype(str))
+    df["Target_Poverty"] = (df["Salary_Num"] < 15000).astype(int)
+    df["DW_Fair_Income"] = (df["Salary_Num"] >= 15000).astype(int)
+    df["DW_Social_Protection"] = (df["With_SSS_PhilHealth_PagIBIG"] == "Yes").astype(int)
+    df["DW_Decent_Hours"] = (df["Hours_Worked_Per_Week"] <= 48).astype(int)
+    df["DW_Training"] = (df["Received_Training"] == "Yes").astype(int)
+    return df
 
-# -----------------------------------------------------------------------------
-# SIDEBAR CONTROLS
-# -----------------------------------------------------------------------------
+
+@st.cache_resource
+def get_trained_artifacts(df):
+    """Loads saved .joblib models from ml_pipeline/models if present, otherwise trains in-memory seamlessly."""
+    feature_cols = [
+        "Age",
+        "Sex",
+        "City_Municipality",
+        "Industry",
+        "Occupation",
+        "Educational_Attainment",
+        "Employment_Status",
+        "Hours_Worked_Per_Week",
+    ]
+    targets = {
+        "poverty": ("Poverty Prediction", "Target_Poverty"),
+        "fair_income": ("DW1: Fair Income", "DW_Fair_Income"),
+        "social_protection": ("DW2: Social Protection", "DW_Social_Protection"),
+        "decent_hours": ("DW3: Decent Hours", "DW_Decent_Hours"),
+        "training": ("DW4: Skill Training", "DW_Training"),
+    }
+
+    X_raw = df[feature_cols].copy()
+    encoders = {}
+    for col in ["Sex", "Industry", "Occupation", "Educational_Attainment", "Employment_Status"]:
+        le = LabelEncoder()
+        X_raw[col] = le.fit_transform(X_raw[col].astype(str))
+        encoders[col] = le
+
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(X_raw)
+
+    models_def = {
+        "Gaussian Naive Bayes": GaussianNB(),
+        "Decision Tree": DecisionTreeClassifier(max_depth=5, random_state=42),
+        "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42),
+        "Random Forest": RandomForestClassifier(n_estimators=100, max_depth=6, random_state=42),
+    }
+
+    results_list = []
+    roc_data = {}
+    cm_data = {}
+    trained_best = {}
+
+    # Check if saved joblib files already exist on disk
+    disk_models_ready = os.path.exists(os.path.join(MODEL_DIR, "scaler.joblib")) and all(
+        os.path.exists(os.path.join(MODEL_DIR, f"best_{k}.joblib")) for k in targets
+    )
+    if disk_models_ready:
+        disk_scaler = joblib.load(os.path.join(MODEL_DIR, "scaler.joblib"))
+        disk_encoders = joblib.load(os.path.join(MODEL_DIR, "encoders.joblib"))
+    else:
+        disk_scaler = scaler
+        disk_encoders = encoders
+
+    for key, (target_label, target_col) in targets.items():
+        y = df[target_col]
+        X_train, X_test, y_train, y_test = train_test_split(
+            X_scaled, y, test_size=0.25, random_state=42, stratify=y
+        )
+
+        best_f1 = -1.0
+        best_model = None
+        best_cm = None
+        best_model_name = ""
+        roc_data[target_label] = {}
+
+        for model_name, model in models_def.items():
+            model.fit(X_train, y_train)
+            y_pred = model.predict(X_test)
+            y_prob = model.predict_proba(X_test)[:, 1]
+
+            acc = accuracy_score(y_test, y_pred)
+            prec = precision_score(y_test, y_pred, zero_division=0)
+            rec = recall_score(y_test, y_pred, zero_division=0)
+            f1 = f1_score(y_test, y_pred, zero_division=0)
+            fpr, tpr, _ = roc_curve(y_test, y_prob)
+            roc_auc = auc(fpr, tpr)
+
+            results_list.append(
+                {
+                    "Target Domain": target_label,
+                    "Algorithm": model_name,
+                    "Accuracy": round(acc, 4),
+                    "Precision": round(prec, 4),
+                    "Recall": round(rec, 4),
+                    "F1-Score": round(f1, 4),
+                    "ROC-AUC": round(roc_auc, 4),
+                }
+            )
+            roc_data[target_label][model_name] = {"fpr": fpr, "tpr": tpr, "auc": roc_auc}
+
+            if f1 >= best_f1:
+                best_f1 = f1
+                best_model = model
+                best_cm = confusion_matrix(y_test, y_pred)
+                best_model_name = model_name
+
+        if disk_models_ready:
+            trained_best[key] = joblib.load(os.path.join(MODEL_DIR, f"best_{key}.joblib"))
+        else:
+            trained_best[key] = best_model
+
+        cm_data[target_label] = {"matrix": best_cm, "algorithm": best_model_name}
+
+    matrix_path = os.path.join(OUTPUT_DIR, "comparison_matrix.csv")
+    if os.path.exists(matrix_path):
+        comparison_df = pd.read_csv(matrix_path)
+    else:
+        comparison_df = pd.DataFrame(results_list)
+
+    return disk_scaler, disk_encoders, trained_best, comparison_df, roc_data, cm_data
+
+
+# --- SIDEBAR (Image 1 Mint Green Layout + Image 2 Navigation Items) ---
 with st.sidebar:
-    st.title("🇵🇭 Analytics Hub")
-    st.caption(f"Source: {data_source_label}")
-    st.markdown("---")
+    st.markdown(
+        f"""
+        <div style="padding: 4px 2px 6px 2px;">
+            <div style="margin-bottom: 10px;">{POVERTY_LOGO_SVG}</div>
+            <div style="font-size: 24px; font-weight: 800; color: #FFFFFF; line-height: 1.2; letter-spacing: -0.02em;">
+                Poverty &amp; Decent Work
+            </div>
+            <div style="font-size: 13px; color: #A7F3D0; margin-top: 4px; font-weight: 500;">
+                Predictive Analytics Portal
+            </div>
+        </div>
+        <hr style="border: none; border-top: 1px solid rgba(167, 243, 208, 0.22); margin: 16px 0;" />
+        """,
+        unsafe_allow_html=True,
+    )
 
-    nav_section = st.radio(
+    dark_mode = st.toggle("Dark mode", value=False)
+
+    st.markdown(
+        """
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #86EFAC; margin: 18px 0 8px 2px;">
+            NAVIGATION
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    nav_choice = st.radio(
         "Navigation",
         [
             "1. Descriptive Analytics",
@@ -159,571 +223,388 @@ with st.sidebar:
             "4. ROC Curve & AUC",
             "5. Confusion Matrices",
         ],
+        label_visibility="collapsed",
     )
 
-    st.markdown("---")
-    st.subheader("Model Hyperparameters")
-    test_size = st.slider("Test Split Ratio", min_value=0.15, max_value=0.40, value=0.25, step=0.05)
-    random_state = st.number_input("Random Seed", min_value=1, max_value=999, value=42, step=1)
-    max_depth = st.slider("Decision Tree Max Depth", min_value=2, max_value=10, value=4, step=1)
-    n_estimators = st.slider("Random Forest Trees", min_value=10, max_value=200, value=100, step=10)
-
-    st.markdown("---")
-    st.info(
-        "**SDG 1 & SDG 8 Alignment**\n\n"
-        "Evaluates regional poverty incidence alongside Decent Work & Economic Threshold pressures."
+    st.markdown(
+        """
+        <div style="margin-top: 28px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 1px solid rgba(167,243,208,0.2);">
+            <div style="font-size: 12px; font-weight: 700; color: #ECFDF5;">● ISLE Dataset Active</div>
+            <div style="font-size: 11px; color: #A7F3D0; margin-top: 2px;">Integrated Survey on Labor &amp; Employment</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-# -----------------------------------------------------------------------------
-# MODEL TRAINING PIPELINE (Cached for snappy mobile/web UX)
-# -----------------------------------------------------------------------------
-@st.cache_data
-def train_all_models(data_df, test_split, seed, dt_depth, rf_trees):
-    # Exclude national aggregate row (Geo_Level == 0) for cleaner regional/provincial/city modeling
-    model_df = data_df[data_df["Geo_Level"] > 0].copy().dropna()
 
-    # Feature sets
-    poverty_features = [
-        "Geo_Level",
-        "Threshold_2018",
-        "Threshold_2021",
-        "Poor_Families_2018",
-        "CV_2018",
-        "CV_2021",
-        "SE_2018",
-        "SE_2021",
-        "Threshold_Change_Pct",
-    ]
-    poverty_features = [c for c in poverty_features if c in model_df.columns]
-
-    decent_work_features = [
-        "Geo_Level",
-        "Threshold_2018",
-        "Poor_Families_2018",
-        "Poor_Families_2021",
-        "CV_2021",
-        "SE_2021",
-        "Poor_Families_Change_Pct",
-        "Poverty_Increased",
-    ]
-    decent_work_features = [c for c in decent_work_features if c in model_df.columns]
-
-    # --- 1. POVERTY ANALYTICS (Gaussian Naive Bayes & Decision Tree) ---
-    X_pov = model_df[poverty_features]
-    y_pov = model_df["Poverty_Increased"]
-
-    Xp_train, Xp_test, yp_train, yp_test = train_test_split(
-        X_pov, y_pov, test_size=test_split, random_state=seed, stratify=y_pov
-    )
-    scaler_p = StandardScaler()
-    Xp_train_sc = scaler_p.fit_transform(Xp_train)
-    Xp_test_sc = scaler_p.transform(Xp_test)
-
-    pov_models = {
-        "Gaussian Naive Bayes": GaussianNB(),
-        "Decision Tree": DecisionTreeClassifier(max_depth=dt_depth, random_state=seed),
-    }
-
-    pov_results = {}
-    for name, clf in pov_models.items():
-        if "Naive Bayes" in name:
-            clf.fit(Xp_train_sc, yp_train)
-            y_pred = clf.predict(Xp_test_sc)
-            y_prob = clf.predict_proba(Xp_test_sc)[:, 1]
-        else:
-            clf.fit(Xp_train, yp_train)
-            y_pred = clf.predict(Xp_test)
-            y_prob = clf.predict_proba(Xp_test)[:, 1]
-
-        fpr, tpr, _ = roc_curve(yp_test, y_prob)
-        roc_auc = auc(fpr, tpr)
-        pov_results[name] = {
-            "Domain": "Poverty Analytics",
-            "Model": name,
-            "Accuracy": accuracy_score(yp_test, y_pred),
-            "Precision": precision_score(yp_test, y_pred, zero_division=0),
-            "Recall": recall_score(yp_test, y_pred, zero_division=0),
-            "F1-Score": f1_score(yp_test, y_pred, zero_division=0),
-            "AUC": roc_auc,
-            "fpr": fpr,
-            "tpr": tpr,
-            "cm": confusion_matrix(yp_test, y_pred),
-        }
-
-    # --- 2. DECENT WORK ANALYTICS (GNB, DT, Logistic Regression, Random Forest) ---
-    X_dw = model_df[decent_work_features]
-    y_dw = model_df["Decent_Work_Deficit"]
-
-    Xd_train, Xd_test, yd_train, yd_test = train_test_split(
-        X_dw, y_dw, test_size=test_split, random_state=seed, stratify=y_dw
-    )
-    scaler_d = StandardScaler()
-    Xd_train_sc = scaler_d.fit_transform(Xd_train)
-    Xd_test_sc = scaler_d.transform(Xd_test)
-
-    dw_models = {
-        "Gaussian Naive Bayes": GaussianNB(),
-        "Decision Tree": DecisionTreeClassifier(max_depth=dt_depth, random_state=seed),
-        "Logistic Regression": LogisticRegression(random_state=seed, max_iter=1000),
-        "Random Forest": RandomForestClassifier(n_estimators=rf_trees, max_depth=dt_depth, random_state=seed),
-    }
-
-    dw_results = {}
-    for name, clf in dw_models.items():
-        if name in ["Gaussian Naive Bayes", "Logistic Regression"]:
-            clf.fit(Xd_train_sc, yd_train)
-            y_pred = clf.predict(Xd_test_sc)
-            y_prob = clf.predict_proba(Xd_test_sc)[:, 1]
-        else:
-            clf.fit(Xd_train, yd_train)
-            y_pred = clf.predict(Xd_test)
-            y_prob = clf.predict_proba(Xd_test)[:, 1]
-
-        fpr, tpr, _ = roc_curve(yd_test, y_prob)
-        roc_auc = auc(fpr, tpr)
-        dw_results[name] = {
-            "Domain": "Decent Work Analytics",
-            "Model": name,
-            "Accuracy": accuracy_score(yd_test, y_pred),
-            "Precision": precision_score(yd_test, y_pred, zero_division=0),
-            "Recall": recall_score(yd_test, y_pred, zero_division=0),
-            "F1-Score": f1_score(yd_test, y_pred, zero_division=0),
-            "AUC": roc_auc,
-            "fpr": fpr,
-            "tpr": tpr,
-            "cm": confusion_matrix(yd_test, y_pred),
-        }
-
-    return pov_results, dw_results, len(Xp_train), len(Xp_test)
-
-pov_results, dw_results, n_train, n_test = train_all_models(
-    df, test_size, random_state, max_depth, n_estimators
-)
-
-# -----------------------------------------------------------------------------
-# HEADER BANNER
-# -----------------------------------------------------------------------------
-st.title("📊 Philippine Poverty & Decent Work Analytics")
-st.markdown(
-    "Interactive Descriptive & Predictive Machine Learning Dashboard (`poverty_dataset_clean.csv`)"
-)
-
-# Top KPI Row
-nat_row = df[df["Geo_Level"] == 0]
-if not nat_row.empty:
-    poor_2021_total = nat_row["Poor_Families_2021"].values[0]
-    poor_2018_total = nat_row["Poor_Families_2018"].values[0]
-    thresh_2021_avg = nat_row["Threshold_2021"].values[0]
-    poor_pct_change = nat_row["Poor_Families_Change_Pct"].values[0]
+# --- MINT GREEN THEME CSS (Matches Image 1 Aesthetic in Light & Dark Mode) ---
+if dark_mode:
+    app_bg = "#071B15"
+    card_bg = "#0D2B22"
+    card_border = "#1F5243"
+    text_primary = "#ECFDF5"
+    text_secondary = "#99D5C3"
+    plotly_template = "plotly_dark"
 else:
-    regional_only = df[df["Geo_Level"] == 1]
-    poor_2021_total = regional_only["Poor_Families_2021"].sum()
-    poor_2018_total = regional_only["Poor_Families_2018"].sum()
-    thresh_2021_avg = regional_only["Threshold_2021"].mean()
-    poor_pct_change = ((poor_2021_total - poor_2018_total) / poor_2018_total) * 100
+    app_bg = "#F1FAF6"
+    card_bg = "#FFFFFF"
+    card_border = "#CBECE0"
+    text_primary = "#0B3328"
+    text_secondary = "#3E6B5D"
+    plotly_template = "plotly_white"
 
-col1, col2, col3, col4 = st.columns(4)
-with col1:
-    st.markdown(
-        f"""<div class="metric-card">
-            <div class="metric-title">Poor Families (2021)</div>
-            <div class="metric-value">{poor_2021_total:,.1f}K</div>
-            <div class="metric-delta">+{poor_pct_change:.2f}% vs 2018</div>
-        </div>""",
-        unsafe_allow_html=True,
-    )
-with col2:
-    st.markdown(
-        f"""<div class="metric-card">
-            <div class="metric-title">Avg Poverty Threshold</div>
-            <div class="metric-value">₱{thresh_2021_avg:,.0f}</div>
-            <div class="metric-delta">Annual Per Capita (2021)</div>
-        </div>""",
-        unsafe_allow_html=True,
-    )
-with col3:
-    best_pov_model = max(pov_results.values(), key=lambda x: x["Accuracy"])
-    st.markdown(
-        f"""<div class="metric-card">
-            <div class="metric-title">Best Poverty Model</div>
-            <div class="metric-value">{best_pov_model['Accuracy']*100:.1f}%</div>
-            <div class="metric-delta">{best_pov_model['Model']}</div>
-        </div>""",
-        unsafe_allow_html=True,
-    )
-with col4:
-    best_dw_model = max(dw_results.values(), key=lambda x: x["Accuracy"])
-    st.markdown(
-        f"""<div class="metric-card">
-            <div class="metric-title">Best Decent Work Model</div>
-            <div class="metric-value">{best_dw_model['Accuracy']*100:.1f}%</div>
-            <div class="metric-delta">{best_dw_model['Model']}</div>
-        </div>""",
-        unsafe_allow_html=True,
-    )
+st.markdown(
+    f"""
+    <style>
+    /* Main Workspace Background */
+    .stApp {{
+        background-color: {app_bg};
+        color: {text_primary};
+    }}
 
-st.markdown("---")
+    /* Mint Green Sidebar matching Image 1 */
+    section[data-testid="stSidebar"] {{
+        background-color: #0D4A3A !important;
+        border-right: 1px solid rgba(167, 243, 208, 0.18);
+    }}
+    section[data-testid="stSidebar"] * {{
+        color: #ECFDF5;
+    }}
 
-# =============================================================================
-# SECTION 1: DESCRIPTIVE ANALYTICS
-# =============================================================================
-if nav_section == "1. Descriptive Analytics":
-    st.header("1. Descriptive Analytics")
+    /* Style Streamlit Radio Options as Rounded Pill Cards (Image 1 Active Pill Style) */
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label {{
+        background: transparent;
+        border: 1.5px solid transparent;
+        border-radius: 14px;
+        padding: 10px 14px !important;
+        margin-bottom: 6px !important;
+        transition: all 0.18s ease;
+    }}
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {{
+        background: rgba(167, 243, 208, 0.12);
+    }}
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {{
+        background: rgba(167, 243, 208, 0.22) !important;
+        border: 1.5px solid rgba(167, 243, 208, 0.55) !important;
+        border-left: 4px solid #A7F3D0 !important;
+        font-weight: 700 !important;
+    }}
 
-    regional_df = df[df["Geo_Level"] == 1].sort_values(by="Poor_Families_2021", ascending=False)
+    /* Hero Banner matching Image 1's Rounded Right-Hand Card */
+    .mint-hero-banner {{
+        background: linear-gradient(135deg, #0D5C47 0%, #178265 55%, #34B88E 100%);
+        border-radius: 20px;
+        padding: 28px 32px;
+        color: #FFFFFF;
+        margin-bottom: 24px;
+        box-shadow: 0 12px 28px rgba(13, 92, 71, 0.16);
+        position: relative;
+        overflow: hidden;
+    }}
+    .mint-kpi-card {{
+        background-color: {card_bg};
+        border: 1px solid {card_border};
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 4px 14px rgba(13, 74, 58, 0.05);
+    }}
+    .mint-section-card {{
+        background-color: {card_bg};
+        border: 1px solid {card_border};
+        border-radius: 18px;
+        padding: 22px;
+        margin-bottom: 20px;
+    }}
+    div.stButton > button[kind="primary"], div[data-testid="stFormSubmitButton"] button {{
+        background: linear-gradient(135deg, #0D5C47 0%, #10B981 100%) !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        padding: 0.65rem 1.2rem !important;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-    # 1A. Regional Bar Chart
-    st.subheader("📍 Regional Bar Chart: Poor Families by Region (2018 vs. 2021)")
-    year_view = st.selectbox(
-        "Select Comparison Mode",
-        ["2021 Only (Sorted)", "2018 vs 2021 Grouped Comparison"],
-        key="bar_mode",
-    )
+# Load Data & Models
+df = load_dataset()
+scaler, encoders, best_models, comparison_df, roc_data, cm_data = get_trained_artifacts(df)
 
-    if year_view == "2021 Only (Sorted)":
+# Top Mint Hero Header
+st.markdown(
+    """
+    <div class="mint-hero-banner">
+        <div style="display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,0.18); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">
+            ISLE Socio-Economic &amp; Labor Intelligence
+        </div>
+        <div style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px;">
+            Poverty &amp; Decent Work Analytics Dashboard
+        </div>
+        <div style="font-size: 14.5px; color: #D1FAE5; max-width: 720px; line-height: 1.5;">
+            Machine learning analytics across Poverty Incidence and the 4 Decent Work Pillars (Fair Income, Social Protection, Decent Hours, and Skill Training).
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ==============================================================================
+# 1. DESCRIPTIVE ANALYTICS
+# ==============================================================================
+if nav_choice == "1. Descriptive Analytics":
+    total_records = len(df)
+    avg_salary = df["Salary_Num"].mean()
+    poverty_rate = df["Target_Poverty"].mean() * 100
+    social_prot_rate = df["DW_Social_Protection"].mean() * 100
+
+    c1, c2, c3, c4 = st.columns(4)
+    kpis = [
+        (c1, "Total ISLE Respondents", f"{total_records}", "Cleaned survey records"),
+        (c2, "Average Monthly Salary", f"₱{avg_salary:,.0f}", "Across 10 cities/regions"),
+        (c3, "Poverty Incidence (<₱15k)", f"{poverty_rate:.1f}%", "Below decent income threshold"),
+        (c4, "Social Protection Rate", f"{social_prot_rate:.1f}%", "With SSS, PhilHealth & Pag-IBIG"),
+    ]
+    for col, label, val, sub in kpis:
+        with col:
+            st.markdown(
+                f"""
+                <div class="mint-kpi-card">
+                    <div style="font-size: 12.5px; font-weight: 600; color: {text_secondary};">{label}</div>
+                    <div style="font-size: 26px; font-weight: 800; color: {text_primary}; margin: 6px 0 4px 0;">{val}</div>
+                    <div style="font-size: 12px; color: {text_secondary};">{sub}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
+
+    col_left, col_right = st.columns(2)
+    with col_left:
+        reg_df = (
+            df.groupby("Region_Name", as_index=False)["Salary_Num"]
+            .mean()
+            .sort_values("Salary_Num", ascending=True)
+        )
         fig_bar = px.bar(
-            regional_df,
-            x="Region",
-            y="Poor_Families_2021",
-            color="Poor_Families_2021",
-            color_continuous_scale="Tealgrn",
-            labels={"Poor_Families_2021": "Poor Families (in thousands)", "Region": "Philippine Region"},
-            title="Number of Poor Families by Region (2021)",
-            text_auto=".1f",
+            reg_df,
+            x="Salary_Num",
+            y="Region_Name",
+            orientation="h",
+            title="Average Monthly Salary (PHP) by Region/City",
+            labels={"Salary_Num": "Average Salary (PHP)", "Region_Name": "City / Municipality"},
+            color_discrete_sequence=["#10B981"],
+            template=plotly_template,
         )
-        fig_bar.update_layout(xaxis_tickangle=-45, height=480, margin=dict(b=120))
-    else:
-        melted_reg = regional_df.melt(
-            id_vars=["Region"],
-            value_vars=["Poor_Families_2018", "Poor_Families_2021"],
-            var_name="Year",
-            value_name="Poor_Families",
-        )
-        melted_reg["Year"] = melted_reg["Year"].str.replace("Poor_Families_", "")
-        fig_bar = px.bar(
-            melted_reg,
-            x="Region",
-            y="Poor_Families",
-            color="Year",
-            barmode="group",
-            color_discrete_map={"2018": "#94A3B8", "2021": "#10B981"},
-            labels={"Poor_Families": "Poor Families (in thousands)", "Region": "Philippine Region"},
-            title="Regional Poor Families Comparison: 2018 vs. 2021",
-        )
-        fig_bar.update_layout(xaxis_tickangle=-45, height=480, margin=dict(b=120))
+        fig_bar.update_layout(margin=dict(l=10, r=10, t=45, b=10), height=370)
+        st.plotly_chart(fig_bar, use_container_width=True)
 
-    st.plotly_chart(fig_bar, use_container_width=True)
-
-    # 1B & 1C: Donut Chart and Scatter Plot side-by-side
-    c_left, c_right = st.columns(2)
-
-    with c_left:
-        st.subheader("🍩 Donut Chart: Regional Share of Poverty (2021)")
-        top_n = st.slider("Top Regions to Display Individually", min_value=5, max_value=17, value=8)
-        top_reg = regional_df.head(top_n).copy()
-        others_sum = regional_df.iloc[top_n:]["Poor_Families_2021"].sum()
-        if others_sum > 0:
-            others_row = pd.DataFrame({"Region": ["Other Regions"], "Poor_Families_2021": [others_sum]})
-            donut_df = pd.concat([top_reg[["Region", "Poor_Families_2021"]], others_row], ignore_index=True)
-        else:
-            donut_df = top_reg[["Region", "Poor_Families_2021"]]
-
+    with col_right:
+        emp_df = df["Employment_Status"].value_counts().reset_index()
+        emp_df.columns = ["Employment_Status", "Count"]
         fig_donut = px.pie(
-            donut_df,
-            names="Region",
-            values="Poor_Families_2021",
-            hole=0.52,
-            color_discrete_sequence=px.colors.qualitative.Set2,
-            title=f"Share of Total Poor Families (Top {top_n} Regions)",
+            emp_df,
+            names="Employment_Status",
+            values="Count",
+            hole=0.55,
+            title="Employment Status Breakdown",
+            color_discrete_sequence=["#10B981", "#34D399", "#059669", "#F59E0B"],
+            template=plotly_template,
         )
-        fig_donut.update_traces(textposition="inside", textinfo="percent+label")
-        fig_donut.update_layout(showlegend=False, height=450)
+        fig_donut.update_layout(margin=dict(l=10, r=10, t=45, b=10), height=370)
         st.plotly_chart(fig_donut, use_container_width=True)
 
-    with c_right:
-        st.subheader("🔵 Scatter Plot: Threshold vs. Poor Families (2021)")
-        geo_filter = st.multiselect(
-            "Filter Geographic Level (1=Region, 2=Province, 3=City)",
-            options=[1, 2, 3],
-            default=[1, 2, 3],
-        )
-        scatter_df = df[df["Geo_Level"].isin(geo_filter)].copy()
-        scatter_df["Geo_Label"] = scatter_df["Geo_Level"].map({1: "Region", 2: "Province", 3: "Highly Urbanized City"})
-        scatter_df["Status"] = scatter_df["Poverty_Increased"].map({1: "Poverty Increased", 0: "Poverty Decreased/Stable"})
-
-        fig_scatter = px.scatter(
-            scatter_df,
-            x="Threshold_2021",
-            y="Poor_Families_2021",
-            color="Status",
-            symbol="Geo_Label",
-            size="Threshold_2021",
-            hover_name="Region",
-            hover_data=["Poor_Families_2018", "Poor_Families_Change_Pct", "Threshold_Change_Pct"],
-            color_discrete_map={"Poverty Increased": "#EF4444", "Poverty Decreased/Stable": "#10B981"},
-            labels={
-                "Threshold_2021": "2021 Poverty Threshold (₱)",
-                "Poor_Families_2021": "2021 Poor Families (in thousands)",
-            },
-            title="Poverty Threshold vs. Magnitude of Poor Families",
-        )
-        fig_scatter.update_layout(height=450)
-        st.plotly_chart(fig_scatter, use_container_width=True)
-
-    with st.expander("📋 View Raw Dataset Table"):
-        st.dataframe(df, use_container_width=True)
-
-# =============================================================================
-# SECTION 2: PREDICTIVE & DECENT WORK ANALYTICS
-# =============================================================================
-elif nav_section == "2. Predictive & Decent Work Models":
-    st.header("2. Predictive & Decent Work Analytics")
-    st.markdown(
-        f"Models trained on **{n_train}** geographic units and evaluated on **{n_test}** held-out test units."
+    fig_scatter = px.scatter(
+        df,
+        x="Hours_Worked_Per_Week",
+        y="Salary_Num",
+        color="Sex",
+        symbol="With_SSS_PhilHealth_PagIBIG",
+        hover_data=["Industry", "Occupation", "Employment_Status"],
+        title="Monthly Salary vs. Weekly Hours Worked",
+        labels={
+            "Hours_Worked_Per_Week": "Hours Worked Per Week",
+            "Salary_Num": "Monthly Salary (PHP)",
+            "With_SSS_PhilHealth_PagIBIG": "Social Protection",
+        },
+        color_discrete_map={"Male": "#059669", "Female": "#F59E0B"},
+        template=plotly_template,
     )
+    fig_scatter.update_traces(marker=dict(size=12, opacity=0.88))
+    fig_scatter.update_layout(margin=dict(l=10, r=10, t=45, b=10), height=380)
+    st.plotly_chart(fig_scatter, use_container_width=True)
 
-    tab1, tab2 = st.tabs(["📉 Predictive Analytics (Poverty)", "💼 Decent Work Analytics (SDG 8)"])
+    with st.expander("View Cleaned ISLE Survey Dataset"):
+        st.dataframe(df.drop(columns=["Salary_Num", "Region_Name"]), use_container_width=True)
 
-    with tab1:
-        st.subheader("Poverty Classification: Gaussian Naive Bayes vs. Decision Tree")
-        st.write(
-            "**Target Variable:** `Poverty_Increased` (1 = Poor Families increased from 2018 to 2021, 0 = Decreased/Unchanged)"
+# ==============================================================================
+# 2. PREDICTIVE & DECENT WORK MODELS
+# ==============================================================================
+elif nav_choice == "2. Predictive & Decent Work Models":
+    st.subheader("Worker Poverty & 4 Decent Work Pillars Predictor")
+    st.caption("Evaluate Poverty incidence and Decent Work compliance using the trained classification models.")
+
+    with st.form("worker_predictor_form"):
+        r1c1, r1c2, r1c3, r1c4 = st.columns(4)
+        age = r1c1.number_input("Age", min_value=15, max_value=80, value=30)
+        sex = r1c2.selectbox("Sex", ["Male", "Female"])
+        city = r1c3.number_input("City / Municipality (1–10)", min_value=1, max_value=10, value=1)
+        hours = r1c4.number_input("Hours Worked / Week", min_value=10, max_value=90, value=48)
+
+        r2c1, r2c2, r2c3, r2c4 = st.columns(4)
+        industries = sorted(df["Industry"].unique().tolist())
+        educations = sorted(df["Educational_Attainment"].unique().tolist())
+        statuses = sorted(df["Employment_Status"].unique().tolist())
+
+        industry = r2c1.selectbox("Industry", industries, index=industries.index("Manufacturing") if "Manufacturing" in industries else 0)
+        occupation = r2c2.text_input("Occupation", value="Machine Operator")
+        education = r2c3.selectbox("Educational Attainment", educations, index=educations.index("High School") if "High School" in educations else 0)
+        emp_status = r2c4.selectbox("Employment Status", statuses, index=statuses.index("Regular") if "Regular" in statuses else 0)
+
+        submitted = st.form_submit_button("Run Poverty & 4 Decent Work Models", use_container_width=True)
+
+    if submitted:
+        def safe_encode(col_name, val):
+            le = encoders[col_name]
+            return int(le.transform([val])[0]) if val in le.classes_ else 0
+
+        features = np.array(
+            [[
+                age,
+                safe_encode("Sex", sex),
+                city,
+                safe_encode("Industry", industry),
+                safe_encode("Occupation", occupation),
+                safe_encode("Educational_Attainment", education),
+                safe_encode("Employment_Status", emp_status),
+                hours,
+            ]]
         )
-        p_df = pd.DataFrame(pov_results.values())[
-            ["Model", "Accuracy", "Precision", "Recall", "F1-Score", "AUC"]
+        scaled = scaler.transform(features)
+
+        card_specs = [
+            ("poverty", "Poverty Risk", True),
+            ("fair_income", "DW1: Fair Income", False),
+            ("social_protection", "DW2: Social Protection", False),
+            ("decent_hours", "DW3: Decent Hours", False),
+            ("training", "DW4: Skill Training", False),
         ]
-        st.dataframe(
-            p_df.style.format(
-                {
-                    "Accuracy": "{:.2%}",
-                    "Precision": "{:.2%}",
-                    "Recall": "{:.2%}",
-                    "F1-Score": "{:.2%}",
-                    "AUC": "{:.3f}",
-                }
-            ),
-            use_container_width=True,
-        )
 
-        # Interactive Prediction Simulator for Poverty
-        st.markdown("#### 🔮 Interactive Poverty Risk Simulator")
-        sc1, sc2, sc3 = st.columns(3)
-        with sc1:
-            in_thresh_18 = st.number_input("2018 Poverty Threshold (₱)", 9000, 20000, 12600, step=100)
-            in_thresh_21 = st.number_input("2021 Poverty Threshold (₱)", 10000, 25000, 14500, step=100)
-        with sc2:
-            in_poor_18 = st.number_input("2018 Poor Families (K)", 0.5, 500.0, 85.0, step=5.0)
-            in_geo = st.selectbox("Geographic Level", [1, 2, 3], format_func=lambda x: {1: "Region", 2: "Province", 3: "City"}[x])
-        with sc3:
-            in_cv_21 = st.slider("Coefficient of Variation (CV 2021)", 1.0, 35.0, 8.5)
-            in_se_21 = st.slider("Standard Error (SE 2021)", 0.1, 25.0, 5.0)
+        cols = st.columns(5)
+        for col, (key, label, is_poverty) in zip(cols, card_specs):
+            model = best_models[key]
+            pred = int(model.predict(scaled)[0])
+            prob = float(model.predict_proba(scaled)[0][1])
+            favorable = (pred == 0) if is_poverty else (pred == 1)
+            accent = "#059669" if favorable else "#D97706"
+            status_txt = (
+                ("AT RISK (1)" if pred == 1 else "ABOVE LINE (0)")
+                if is_poverty
+                else ("ATTAINED (1)" if pred == 1 else "DEFICIT (0)")
+            )
+            with col:
+                st.markdown(
+                    f"""
+                    <div class="mint-kpi-card" style="border: 1.5px solid {accent};">
+                        <div style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: {text_secondary};">{label}</div>
+                        <div style="font-size: 20px; font-weight: 800; color: {accent}; margin: 8px 0 4px 0;">{status_txt}</div>
+                        <div style="font-size: 12px; color: {text_secondary};">Confidence: <strong>{prob * 100:.1f}%</strong></div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
-        thresh_pct = ((in_thresh_21 - in_thresh_18) / in_thresh_18) * 100
-        st.info(
-            f"**Computed Threshold Inflation:** `{thresh_pct:.2f}%` | "
-            f"**Risk Assessment:** {'⚠️ Elevated Poverty Expansion Risk' if thresh_pct > 14.0 and in_poor_18 > 50 else '✅ Moderate/Controlled Poverty Trajectory'}"
-        )
+# ==============================================================================
+# 3. COMPARISON MATRIX
+# ==============================================================================
+elif nav_choice == "3. Comparison Matrix":
+    st.subheader("Predictive Model Comparison Matrix")
+    domains = ["All"] + comparison_df["Target Domain"].unique().tolist()
+    selected_domain = st.selectbox("Filter by Target Domain", domains)
 
-    with tab2:
-        st.subheader("Decent Work Analytics: 4-Model Benchmark")
-        st.write(
-            "Includes **Gaussian Naive Bayes**, **Decision Tree**, **Logistic Regression**, and **Random Forest** "
-            "evaluating living-wage threshold pressures and decent work vulnerability (`Decent_Work_Deficit`)."
-        )
-        d_df = pd.DataFrame(dw_results.values())[
-            ["Model", "Accuracy", "Precision", "Recall", "F1-Score", "AUC"]
-        ]
-        st.dataframe(
-            d_df.style.format(
-                {
-                    "Accuracy": "{:.2%}",
-                    "Precision": "{:.2%}",
-                    "Recall": "{:.2%}",
-                    "F1-Score": "{:.2%}",
-                    "AUC": "{:.3f}",
-                }
-            ),
-            use_container_width=True,
-        )
-
-# =============================================================================
-# SECTION 3: COMPARISON MATRIX
-# =============================================================================
-elif nav_section == "3. Comparison Matrix":
-    st.header("3. Model Comparison Matrix")
-    st.markdown("Comprehensive benchmark of **Accuracy**, **Precision**, **Recall**, and **F1-Score** across all models.")
-
-    all_rows = list(pov_results.values()) + list(dw_results.values())
-    comp_df = pd.DataFrame(all_rows)[
-        ["Domain", "Model", "Accuracy", "Precision", "Recall", "F1-Score", "AUC"]
-    ]
-
-    st.subheader("📊 Quantitative Comparison Table")
+    view_df = comparison_df if selected_domain == "All" else comparison_df[comparison_df["Target Domain"] == selected_domain]
     st.dataframe(
-        comp_df.style.format(
+        view_df.style.format(
             {
-                "Accuracy": "{:.4f}",
-                "Precision": "{:.4f}",
-                "Recall": "{:.4f}",
-                "F1-Score": "{:.4f}",
-                "AUC": "{:.4f}",
+                "Accuracy": "{:.2%}",
+                "Precision": "{:.2%}",
+                "Recall": "{:.2%}",
+                "F1-Score": "{:.2%}",
+                "ROC-AUC": "{:.4f}",
             }
-        ).background_gradient(cmap="Greens", subset=["Accuracy", "Precision", "Recall", "F1-Score", "AUC"]),
+        ),
         use_container_width=True,
+        hide_index=True,
     )
 
-    st.subheader("📈 Visual Metric Comparison")
-    domain_choice = st.radio(
-        "Select Analytics Domain to Visualize",
-        ["Decent Work Analytics (All 4 Models)", "Poverty Analytics (2 Models)", "All Models Combined"],
-        horizontal=True,
-    )
+# ==============================================================================
+# 4. ROC CURVE & AUC
+# ==============================================================================
+elif nav_choice == "4. ROC Curve & AUC":
+    st.subheader("ROC Curve & Area Under Curve (AUC)")
+    target_choices = list(roc_data.keys())
+    selected_roc_target = st.selectbox("Select Target Domain", target_choices)
 
-    if domain_choice == "Decent Work Analytics (All 4 Models)":
-        plot_df = comp_df[comp_df["Domain"] == "Decent Work Analytics"]
-    elif domain_choice == "Poverty Analytics (2 Models)":
-        plot_df = comp_df[comp_df["Domain"] == "Poverty Analytics"]
-    else:
-        plot_df = comp_df.copy()
-        plot_df["Model"] = plot_df["Domain"].str.split().str[0] + " - " + plot_df["Model"]
-
-    melted_metrics = plot_df.melt(
-        id_vars=["Model"],
-        value_vars=["Accuracy", "Precision", "Recall", "F1-Score"],
-        var_name="Metric",
-        value_name="Score",
-    )
-
-    fig_comp = px.bar(
-        melted_metrics,
-        x="Model",
-        y="Score",
-        color="Metric",
-        barmode="group",
-        text_auto=".2f",
-        color_discrete_sequence=["#0F172A", "#10B981", "#3B82F6", "#F59E0B"],
-        title=f"Performance Metrics Comparison ({domain_choice})",
-    )
-    fig_comp.update_yaxes(range=[0, 1.12])
-    fig_comp.update_layout(height=480)
-    st.plotly_chart(fig_comp, use_container_width=True)
-
-# =============================================================================
-# SECTION 4: ROC CURVE & AUC
-# =============================================================================
-elif nav_section == "4. ROC Curve & AUC":
-    st.header("4. ROC Curves & Area Under the Curve (AUC)")
-
-    col_roc1, col_roc2 = st.columns(2)
-
-    with col_roc1:
-        st.subheader("📉 Poverty Analytics ROC Curves")
-        fig_roc_pov = go.Figure()
-        colors_pov = {"Gaussian Naive Bayes": "#3B82F6", "Decision Tree": "#10B981"}
-        for name, res in pov_results.items():
-            fig_roc_pov.add_trace(
-                go.Scatter(
-                    x=res["fpr"],
-                    y=res["tpr"],
-                    mode="lines",
-                    name=f"{name} (AUC = {res['AUC']:.3f})",
-                    line=dict(width=3, color=colors_pov.get(name, "#0F172A")),
-                )
-            )
-        fig_roc_pov.add_trace(
+    fig_roc = go.Figure()
+    palette = {
+        "Random Forest": "#059669",
+        "Logistic Regression": "#10B981",
+        "Gaussian Naive Bayes": "#F59E0B",
+        "Decision Tree": "#3B82F6",
+    }
+    for algo_name, vals in roc_data[selected_roc_target].items():
+        fig_roc.add_trace(
             go.Scatter(
-                x=[0, 1],
-                y=[0, 1],
-                mode="lines",
-                name="Random Classifier (AUC = 0.500)",
-                line=dict(dash="dash", color="#94A3B8"),
+                x=vals["fpr"],
+                y=vals["tpr"],
+                mode="lines+markers",
+                name=f"{algo_name} (AUC = {vals['auc']:.2f})",
+                line=dict(width=3, color=palette.get(algo_name, "#10B981")),
             )
         )
-        fig_roc_pov.update_layout(
-            title="ROC Curve — Poverty Models",
-            xaxis_title="False Positive Rate (1 - Specificity)",
-            yaxis_title="True Positive Rate (Sensitivity)",
-            legend=dict(x=0.05, y=0.05, bgcolor="rgba(255,255,255,0.85)"),
-            height=450,
+    fig_roc.add_trace(
+        go.Scatter(
+            x=[0, 1],
+            y=[0, 1],
+            mode="lines",
+            name="Random Guess (AUC = 0.50)",
+            line=dict(dash="dash", color="#94A3B8", width=1.5),
         )
-        st.plotly_chart(fig_roc_pov, use_container_width=True)
+    )
+    fig_roc.update_layout(
+        title=f"Receiver Operating Characteristic — {selected_roc_target}",
+        xaxis_title="False Positive Rate",
+        yaxis_title="True Positive Rate",
+        template=plotly_template,
+        height=450,
+    )
+    st.plotly_chart(fig_roc, use_container_width=True)
 
-    with col_roc2:
-        st.subheader("💼 Decent Work Analytics ROC Curves")
-        fig_roc_dw = go.Figure()
-        colors_dw = {
-            "Gaussian Naive Bayes": "#3B82F6",
-            "Decision Tree": "#10B981",
-            "Logistic Regression": "#F59E0B",
-            "Random Forest": "#8B5CF6",
-        }
-        for name, res in dw_results.items():
-            fig_roc_dw.add_trace(
-                go.Scatter(
-                    x=res["fpr"],
-                    y=res["tpr"],
-                    mode="lines",
-                    name=f"{name} (AUC = {res['AUC']:.3f})",
-                    line=dict(width=3, color=colors_dw.get(name, "#0F172A")),
-                )
-            )
-        fig_roc_dw.add_trace(
-            go.Scatter(
-                x=[0, 1],
-                y=[0, 1],
-                mode="lines",
-                name="Random Classifier (AUC = 0.500)",
-                line=dict(dash="dash", color="#94A3B8"),
-            )
-        )
-        fig_roc_dw.update_layout(
-            title="ROC Curve — Four Decent Work Models",
-            xaxis_title="False Positive Rate (1 - Specificity)",
-            yaxis_title="True Positive Rate (Sensitivity)",
-            legend=dict(x=0.05, y=0.05, bgcolor="rgba(255,255,255,0.85)"),
-            height=450,
-        )
-        st.plotly_chart(fig_roc_dw, use_container_width=True)
+# ==============================================================================
+# 5. CONFUSION MATRICES
+# ==============================================================================
+elif nav_choice == "5. Confusion Matrices":
+    st.subheader("Best Model Confusion Matrices")
+    st.caption("Hold-out test set evaluation across Poverty Prediction and the 4 Decent Work Pillars.")
 
-# =============================================================================
-# SECTION 5: CONFUSION MATRICES
-# =============================================================================
-elif nav_section == "5. Confusion Matrices":
-    st.header("5. Confusion Matrices")
-    st.markdown("Confusion matrices for the **2 Poverty Models** and **4 Decent Work Models**.")
+    items = list(cm_data.items())
+    row1 = st.columns(3)
+    row2 = st.columns(2)
+    grid_cols = row1 + row2
 
-    def plot_cm_heatmap(cm, title, colorscale="Blues"):
-        labels = ["Negative (0)", "Positive (1)"]
-        fig = px.imshow(
+    for col, (target_label, info) in zip(grid_cols, items):
+        cm = info["matrix"]
+        fig_cm = px.imshow(
             cm,
             text_auto=True,
-            x=labels,
-            y=labels,
-            color_continuous_scale=colorscale,
-            labels=dict(x="Predicted Label", y="Actual Label", color="Count"),
-            title=title,
+            x=["Pred 0", "Pred 1"],
+            y=["Actual 0", "Actual 1"],
+            color_continuous_scale=["#ECFDF5", "#34D399", "#065F46"],
+            title=f"{target_label}<br><sup>Best: {info['algorithm']}</sup>",
+            template=plotly_template,
         )
-        fig.update_layout(height=340, coloraxis_showscale=False, margin=dict(l=20, r=20, t=50, b=20))
-        return fig
-
-    st.subheader("📉 Poverty Models Confusion Matrices")
-    p_cols = st.columns(2)
-    for idx, (name, res) in enumerate(pov_results.items()):
-        with p_cols[idx]:
-            st.plotly_chart(
-                plot_cm_heatmap(res["cm"], f"Poverty: {name}", colorscale="Teal"),
-                use_container_width=True,
-            )
-
-    st.markdown("---")
-    st.subheader("💼 Decent Work Models Confusion Matrices (All 4 Models)")
-    dw_row1 = st.columns(2)
-    dw_row2 = st.columns(2)
-    dw_grid = [dw_row1[0], dw_row1[1], dw_row2[0], dw_row2[1]]
-
-    for idx, (name, res) in enumerate(dw_results.items()):
-        with dw_grid[idx]:
-            st.plotly_chart(
-                plot_cm_heatmap(res["cm"], f"Decent Work: {name}", colorscale="Blues"),
-                use_container_width=True,
-            )
+        fig_cm.update_layout(coloraxis_showscale=False, height=300, margin=dict(l=10, r=10, t=55, b=10))
+        with col:
+            st.plotly_chart(fig_cm, use_container_width=True)
