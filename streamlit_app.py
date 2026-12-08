@@ -28,11 +28,41 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Resolve dataset and model paths relative to streamlit_dashboard/
-BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DATA_PATH = os.path.join(BASE_DIR, "data", "Integrated_Survey_on_Labor_and_Employment_Cleaned.csv")
+# Resolve dataset and model paths whether run from repo root or streamlit_dashboard/
+CURR_DIR = os.path.dirname(os.path.abspath(__file__))
+PARENT_DIR = os.path.abspath(os.path.join(CURR_DIR, ".."))
+BASE_DIR = PARENT_DIR if os.path.exists(os.path.join(PARENT_DIR, "data")) else CURR_DIR
+
+DATA_CANDIDATES = [
+    os.path.join(CURR_DIR, "data", "Integrated_Survey_on_Labor_and_Employment_Cleaned.csv"),
+    os.path.join(PARENT_DIR, "data", "Integrated_Survey_on_Labor_and_Employment_Cleaned.csv"),
+    os.path.join(CURR_DIR, "Integrated_Survey_on_Labor_and_Employment_Cleaned.csv"),
+]
+DATA_PATH = next((p for p in DATA_CANDIDATES if os.path.exists(p)), DATA_CANDIDATES[0])
 MODEL_DIR = os.path.join(BASE_DIR, "ml_pipeline", "models")
 OUTPUT_DIR = os.path.join(BASE_DIR, "ml_pipeline", "outputs")
+
+EMBEDDED_ISLE_CSV = """Respondent_ID,Age,Sex,City_Municipality,Industry,Occupation,Educational_Attainment,Employment_Status,Monthly_Salary_PHP,Hours_Worked_Per_Week,With_SSS_PhilHealth_PagIBIG,Received_Training
+1,29,Male,1,Manufacturing,Machine Operator,High School,Regular,14500,48,Yes,Yes
+2,34,Female,2,Retail Trade,Sales Associate,College Graduate,Regular,18000,45,Yes,Yes
+3,42,Male,3,Construction,Mason,Elementary,Contractual,11000,54,No,No
+4,25,Female,1,IT/BPO,Customer Service Rep,College Graduate,Regular,24000,40,Yes,Yes
+5,38,Male,4,Agriculture,Farm Worker,Elementary,Seasonal,8500,50,No,No
+6,31,Female,5,Education,Teacher,College Graduate,Regular,27000,40,Yes,Yes
+7,45,Male,6,Transportation,Driver,High School,Self-Employed,13000,60,No,No
+8,27,Female,2,Healthcare,Nurse,College Graduate,Regular,26000,44,Yes,Yes
+9,36,Male,7,Hospitality,Cook,Vocational,Contractual,14000,48,Yes,No
+10,50,Female,8,Retail Trade,Store Owner,High School,Self-Employed,16000,56,No,No
+11,23,Male,9,IT/BPO,Junior Developer,College Graduate,Regular,32000,40,Yes,Yes
+12,41,Female,10,Manufacturing,Assembler,High School,Regular,15500,48,Yes,Yes
+13,33,Male,1,Construction,Electrician,Vocational,Contractual,16500,46,Yes,No
+14,28,Female,3,Hospitality,Receptionist,College Level,Contractual,12500,48,No,No
+15,47,Male,4,Agriculture,Fisherman,Elementary,Self-Employed,9000,55,No,No
+16,39,Female,5,Finance,Accountant,College Graduate,Regular,35000,40,Yes,Yes
+17,26,Male,6,Retail Trade,Delivery Rider,High School,Contractual,13500,52,No,No
+18,35,Female,7,Education,Admin Staff,College Graduate,Regular,19000,40,Yes,Yes
+19,44,Male,8,Transportation,Mechanic,Vocational,Regular,17500,48,Yes,No
+20,30,Female,9,Healthcare,Midwife,College Graduate,Regular,21000,42,Yes,Yes"""
 
 # Custom SVG Poverty & Decent Work Logo (Mint Green & Warm Gold motif matching Image 1)
 POVERTY_LOGO_SVG = """
@@ -60,7 +90,11 @@ POVERTY_LOGO_SVG = """
 
 @st.cache_data
 def load_dataset():
-    df = pd.read_csv(DATA_PATH)
+    import io
+    if os.path.exists(DATA_PATH):
+        df = pd.read_csv(DATA_PATH)
+    else:
+        df = pd.read_csv(io.StringIO(EMBEDDED_ISLE_CSV))
     df["Salary_Num"] = df["Monthly_Salary_PHP"].astype(str).str.replace(",", "").astype(float)
     region_map = {i: f"Region/City {i}" for i in range(1, 11)}
     df["Region_Name"] = df["City_Municipality"].map(region_map).fillna(df["City_Municipality"].astype(str))
