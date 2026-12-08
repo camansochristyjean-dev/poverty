@@ -241,6 +241,7 @@ NAV_OPTIONS = [
     ("ROC Curve", "3. ROC Curve & AUC Analysis"),
     ("Confusion Matrices", "4. Confusion Matrices (Poverty & Decent Work)"),
     ("Decent Work Analytics", "5. Decent Work Analytics (LR & RF)"),
+    ("Dataset", "6. Dataset Explorer (Poverty & Decent Work)"),
 ]
 
 if "active_tab" not in st.session_state:
@@ -819,3 +820,46 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Decent Work Analytics
             coloraxis_showscale=False,
         )
         st.plotly_chart(fig_imp, use_container_width=True)
+
+# ==========================================
+# 6. DATASET EXPLORER (POVERTY & DECENT WORK)
+# ==========================================
+if nav_section in ["All Modules (Complete Dashboard)", "6. Dataset Explorer (Poverty & Decent Work)"]:
+    st.markdown(
+        '<div class="section-banner">6. Dataset Explorer — Poverty & Decent Work Datasets</div>',
+        unsafe_allow_html=True,
+    )
+
+    ds_choice = st.radio(
+        "Select Dataset to Inspect",
+        ["Poverty Dataset", "Decent Work Dataset"],
+        horizontal=True,
+        key="dataset_explorer_choice",
+    )
+
+    active_ds = poverty_df if ds_choice == "Poverty Dataset" else decent_work_df
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Total Rows", f"{active_ds.shape[0]:,}")
+    m2.metric("Total Columns", f"{active_ds.shape[1]:,}")
+    m3.metric("Missing Values", f"{int(active_ds.isna().sum().sum()):,}")
+
+    max_rows = st.slider(
+        "Rows to Display",
+        min_value=5,
+        max_value=min(200, max(10, len(active_ds))),
+        value=min(25, len(active_ds)),
+        step=5,
+        key="dataset_rows_slider",
+    )
+
+    st.dataframe(active_ds.head(max_rows), use_container_width=True, hide_index=True)
+
+    csv_bytes = active_ds.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        label=f"Download {ds_choice} (CSV)",
+        data=csv_bytes,
+        file_name=f"{ds_choice.lower().replace(' ', '_')}.csv",
+        mime="text/csv",
+        key="download_active_dataset_csv",
+    )
