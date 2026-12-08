@@ -1,22 +1,30 @@
-# Philippine Poverty Descriptive & Predictive Analytics Web App
+# Philippine Poverty & Decent Work Analytics Dashboard
 
-An interactive Streamlit web application built from the Google Colab poverty dataset (`poverty_dataset_clean.csv` from `camansochristyjean-dev/poverty`), providing:
-1. **Descriptive Analytics**: Regional and provincial filtering, KPI metrics, poor family distribution bar charts, 2018 vs. 2021 poverty threshold comparisons, correlation heatmaps, and summary statistics.
-2. **Predictive Analytics**: Multi-model training (`Logistic Regression`, `Random Forest`, `Gradient Boosting`, `SVC`, `KNN`) with feature importance plots and an interactive scenario prediction simulator.
-3. **Model Comparison Matrix & ROC Curve Matrix**: Side-by-side metric comparison table, grouped performance bar chart, overlay ROC curves, individual ROC curve matrix subplots, and confusion matrix heatmaps.
+An interactive web & mobile-responsive analytics application built with Streamlit, Scikit-Learn, and Plotly based on the Philippine Poverty Dataset (`poverty_dataset_clean.csv`).
 
-## Project Structure
-```text
-├── .streamlit/
-│   └── config.toml
-├── streamlit_app.py
-├── requirements.txt
-└── README.md
-```
+## Features
+1. **Descriptive Analytics**:
+   - Regional Bar Chart (Poor Families by Region)
+   - Donut Chart (Share of Poor Families across Top Regions & Geo Levels)
+   - Scatter Plot (Poverty Threshold vs. Poor Families with Trendline & Change Indicators)
+2. **Predictive Analytics (Poverty Classification)**:
+   - Trains **Gaussian Naive Bayes** and **Decision Tree** classifiers to predict `Poverty_Increased` or `High_Poverty_2021`.
+   - Interactive feature selection and train/test split controls.
+3. **Decent Work Analytics**:
+   - Integrates **Logistic Regression** and **Random Forest** alongside Gaussian Naive Bayes and Decision Tree to evaluate Decent Work & Economic Growth (SDG 8 / Threshold & Livelihood vulnerability) indicators.
+4. **Comparison Matrix**:
+   - Side-by-side evaluation table and grouped bar chart comparing **Accuracy**, **Precision**, **Recall**, and **F1-Score** across all 4 models.
+5. **ROC Curve & AUC**:
+   - Interactive multi-model ROC curves with calculated Area Under the Curve (AUC) scores.
+6. **Confusion Matrix**:
+   - Detailed Confusion Matrices for the Poverty models (Gaussian Naive Bayes, Decision Tree) and all four Decent Work models (Gaussian Naive Bayes, Decision Tree, Logistic Regression, Random Forest).
 
-## How to Deploy on Streamlit Community Cloud via GitHub
-1. Create a new repository on GitHub (or push these files into `camansochristyjean-dev/poverty`).
-2. Upload `streamlit_app.py`, `requirements.txt`, `README.md`, and `.streamlit/config.toml` to the root of your GitHub repository. *(Note: `streamlit_app.py` automatically downloads `poverty_dataset_clean.csv` from GitHub if not present locally, or uses the local CSV if included).*
-3. Go to [share.streamlit.io](https://share.streamlit.io/) and sign in with GitHub.
-4. Click **New app**, select your repository, branch (`main`), and set **Main file path** to `streamlit_app.py`.
-5. Click **Deploy!**
+## How to Run Locally
+1. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. Run the Streamlit web/mobile app:
+   ```bash
+   streamlit run streamlit_app.py
+   ```
