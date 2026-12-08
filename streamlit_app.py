@@ -25,98 +25,127 @@ from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
 
 # ==========================================
-# PAGE CONFIGURATION & PEACH THEME STYLING
+# PAGE CONFIGURATION & EYE-CATCHING BLUE THEME
 # ==========================================
 st.set_page_config(
     page_title="Poverty & Decent Work Analytics Dashboard",
-    page_icon="🍑",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-PEACH_PRIMARY = "#E06D53"
-PEACH_DARK = "#B84A32"
-PEACH_BG = "#FFF6F2"
-PEACH_CARD = "#FFFFFF"
-PEACH_TEXT = "#3D231C"
+BLUE_PRIMARY = "#0066FF"
+BLUE_DARK = "#0A2540"
+BLUE_DEEP = "#0047B3"
+BLUE_BG = "#F0F6FF"
+BLUE_CARD = "#FFFFFF"
+BLUE_TEXT = "#0F172A"
+BLUE_LIGHT_ACCENT = "#DCEBFF"
 
 st.markdown(
     f"""
     <style>
     .stApp {{
-        background-color: {PEACH_BG};
-        color: {PEACH_TEXT};
+        background-color: {BLUE_BG};
+        color: {BLUE_TEXT};
         font-family: 'Inter', 'Segoe UI', sans-serif;
     }}
     section[data-testid="stSidebar"] {{
-        background-color: #FFEAE2;
-        border-right: 1px solid #F7C8B8;
+        background-color: #E2EEFF;
+        border-right: 1px solid #B6D4FE;
     }}
-    .peach-header {{
-        background: linear-gradient(135deg, #FF9E80 0%, #E06D53 100%);
+    .blue-header {{
+        background: linear-gradient(135deg, #007BFF 0%, #0052CC 55%, #002B80 100%);
         padding: 20px 28px;
         border-radius: 16px;
         color: white;
         display: flex;
         align-items: center;
         gap: 18px;
-        box-shadow: 0 6px 18px rgba(224, 109, 83, 0.22);
-        margin-bottom: 20px;
+        box-shadow: 0 8px 22px rgba(0, 82, 204, 0.25);
+        margin-bottom: 18px;
     }}
-    .peach-header h1 {{
+    .blue-header h1 {{
         margin: 0;
         font-size: 1.75rem;
         font-weight: 800;
         color: #FFFFFF;
     }}
-    .peach-header p {{
+    .blue-header p {{
         margin: 4px 0 0 0;
         font-size: 0.95rem;
-        color: #FFF3EE;
+        color: #E0EEFF;
+    }}
+    /* Navigation Button Bar Styling (matching Pic 2 pill/rounded buttons) */
+    div[data-testid="stHorizontalBlock"] .stButton > button {{
+        width: 100%;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.88rem;
+        padding: 0.55rem 0.75rem;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 2px 6px rgba(0, 82, 204, 0.12);
+    }}
+    div[data-testid="stHorizontalBlock"] .stButton > button[kind="primary"] {{
+        background: linear-gradient(135deg, #0066FF 0%, #0047B3 100%);
+        color: #FFFFFF;
+        border: 1px solid #0047B3;
+        box-shadow: 0 4px 12px rgba(0, 102, 255, 0.35);
+    }}
+    div[data-testid="stHorizontalBlock"] .stButton > button[kind="secondary"] {{
+        background-color: #FFFFFF;
+        color: #0047B3;
+        border: 1.5px solid #99C2FF;
+    }}
+    div[data-testid="stHorizontalBlock"] .stButton > button[kind="secondary"]:hover {{
+        background-color: #E6F0FF;
+        border-color: #0066FF;
+        color: #003380;
     }}
     .kpi-card {{
-        background-color: {PEACH_CARD};
-        border-left: 5px solid {PEACH_PRIMARY};
+        background-color: {BLUE_CARD};
+        border-left: 5px solid {BLUE_PRIMARY};
         border-radius: 12px;
         padding: 16px 20px;
-        box-shadow: 0 3px 10px rgba(184, 74, 50, 0.08);
+        box-shadow: 0 4px 12px rgba(0, 71, 179, 0.09);
         margin-bottom: 12px;
     }}
     .kpi-title {{
         font-size: 0.82rem;
         font-weight: 600;
         text-transform: uppercase;
-        color: #8C584C;
+        color: #3B5998;
         letter-spacing: 0.5px;
     }}
     .kpi-value {{
         font-size: 1.65rem;
         font-weight: 800;
-        color: {PEACH_DARK};
+        color: {BLUE_DARK};
         margin-top: 4px;
     }}
     .kpi-sub {{
         font-size: 0.78rem;
-        color: #A66E60;
+        color: #0066FF;
+        font-weight: 500;
         margin-top: 2px;
     }}
     .section-banner {{
-        background-color: #FFE6DC;
-        border-left: 4px solid {PEACH_PRIMARY};
+        background: linear-gradient(90deg, #DCEBFF 0%, #EBF3FF 100%);
+        border-left: 5px solid {BLUE_PRIMARY};
         padding: 10px 16px;
         border-radius: 8px;
         font-weight: 700;
         font-size: 1.15rem;
-        color: {PEACH_DARK};
+        color: {BLUE_DARK};
         margin: 18px 0 12px 0;
     }}
     @media (max-width: 768px) {{
-        .peach-header {{
+        .blue-header {{
             flex-direction: column;
             text-align: center;
             padding: 16px;
         }}
-        .peach-header h1 {{
+        .blue-header h1 {{
             font-size: 1.35rem;
         }}
     }}
@@ -132,15 +161,15 @@ POVERTY_LOGO_SVG = """
 <svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <rect width="64" height="64" rx="16" fill="#FFFFFF" fill-opacity="0.22"/>
   <path d="M32 12L12 28H18V48H46V28H52L32 12Z" fill="#FFFFFF"/>
-  <circle cx="32" cy="31" r="4.5" fill="#E06D53"/>
-  <path d="M24 44C24 39.5817 27.5817 36 32 36C36.4183 36 40 39.5817 40 44" stroke="#E06D53" stroke-width="3" stroke-linecap="round"/>
-  <path d="M16 52C22 56 42 56 48 52" stroke="#FFE0D6" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="32" cy="31" r="4.5" fill="#0066FF"/>
+  <path d="M24 44C24 39.5817 27.5817 36 32 36C36.4183 36 40 39.5817 40 44" stroke="#0066FF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M16 52C22 56 42 56 48 52" stroke="#B6D4FE" stroke-width="3" stroke-linecap="round"/>
 </svg>
 """
 
 st.markdown(
     f"""
-    <div class="peach-header">
+    <div class="blue-header">
         <div>{POVERTY_LOGO_SVG}</div>
         <div>
             <h1>Philippine Poverty & Decent Work Analytics Dashboard</h1>
@@ -194,26 +223,26 @@ poverty_df = load_poverty_data()
 decent_work_df = load_decent_work_data()
 
 # ==========================================
-# SIDEBAR NAVIGATION & VIEW MODE
+# NAVIGATION STATE & BUTTON BAR (FORMAT LIKE PIC 2)
 # ==========================================
+NAV_OPTIONS = [
+    ("All Modules", "All Modules (Complete Dashboard)"),
+    ("Descriptive Analytics", "1. Descriptive Analytics (Poverty)"),
+    ("Predictive Analytics", "2. Predictive Analytics & Comparison Matrix"),
+    ("ROC Curve", "3. ROC Curve & AUC Analysis"),
+    ("Confusion Matrices", "4. Confusion Matrices (Poverty & Decent Work)"),
+    ("Decent Work Analytics", "5. Decent Work Analytics (LR & RF)"),
+]
+
+if "active_tab" not in st.session_state:
+    st.session_state.active_tab = "All Modules (Complete Dashboard)"
+
 with st.sidebar:
-    st.markdown("### 🍑 Poverty Analytics")
+    st.markdown("### 🔷 Poverty Analytics")
     view_mode = st.radio(
         "Device Layout Preview",
         ["Web Desktop View", "Mobile Compact View"],
         index=0,
-    )
-    st.markdown("---")
-    nav_section = st.selectbox(
-        "Jump to Module",
-        [
-            "All Modules (Complete Dashboard)",
-            "1. Descriptive Analytics (Poverty)",
-            "2. Predictive Analytics & Comparison Matrix",
-            "3. ROC Curve & AUC Analysis",
-            "4. Confusion Matrices (Poverty & Decent Work)",
-            "5. Decent Work Analytics (LR & RF)",
-        ],
     )
     st.markdown("---")
     min_families_scatter = st.slider(
@@ -225,6 +254,23 @@ with st.sidebar:
     )
 
 is_mobile = view_mode == "Mobile Compact View"
+
+# Top horizontal button bar matching the button format in Pic 2
+btn_cols = st.columns(2 if is_mobile else len(NAV_OPTIONS))
+for idx, (short_label, full_module) in enumerate(NAV_OPTIONS):
+    col = btn_cols[idx % (2 if is_mobile else len(NAV_OPTIONS))]
+    is_active = st.session_state.active_tab == full_module
+    if col.button(
+        short_label,
+        key=f"nav_btn_{idx}",
+        type="primary" if is_active else "secondary",
+        use_container_width=True,
+    ):
+        st.session_state.active_tab = full_module
+        st.rerun()
+
+nav_section = st.session_state.active_tab
+st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
 # ==========================================
 # MODEL TRAINING PIPELINES
@@ -451,7 +497,7 @@ for col, (title, val, sub) in zip(kpi_cols, kpis):
     )
 
 # ==========================================
-# 1. DESCRIPTIVE ANALYTICS (REGIONAL BAR, DONUT, SCATTER)
+# 1. DESCRIPTIVE ANALYTICS (REGIONAL BAR, PIE CHART, SCATTER)
 # ==========================================
 if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics (Poverty)"]:
     st.markdown(
@@ -468,7 +514,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
             y="Poor_Families_2021",
             title="Number of Poor Families by Region (2021)",
             color="Poor_Families_2021",
-            color_continuous_scale=["#FFD1C1", "#FF9E80", "#E06D53", "#A83B24"],
+            color_continuous_scale=["#99C2FF", "#3385FF", "#0066FF", "#003380"],
             labels={"Poor_Families_2021": "Poor Families (in thousands)"},
         )
         fig_bar.update_layout(
@@ -492,28 +538,28 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
                     "Poor_Families_2021": [others_regions["Poor_Families_2021"].sum()],
                 }
             )
-            donut_df = pd.concat([main_regions[["Region", "Poor_Families_2021"]], others_row], ignore_index=True)
+            pie_df = pd.concat([main_regions[["Region", "Poor_Families_2021"]], others_row], ignore_index=True)
         else:
-            donut_df = main_regions[["Region", "Poor_Families_2021"]]
+            pie_df = main_regions[["Region", "Poor_Families_2021"]]
 
-        peach_palette = [
-            "#E06D53", "#FF9E80", "#F4A261", "#FFB5A7", "#D95D39",
-            "#F28482", "#F6BD60", "#E5989B", "#FFCCB6", "#C8553D",
+        blue_palette = [
+            "#0066FF", "#00A3FF", "#3385FF", "#0047B3", "#66B2FF",
+            "#1E40AF", "#38BDF8", "#0284C7", "#93C5FD", "#1D4ED8",
         ]
-        fig_donut = px.pie(
-            donut_df,
+        fig_pie = px.pie(
+            pie_df,
             values="Poor_Families_2021",
             names="Region",
-            hole=0.58,
-            title="Share of Poor Families by Region (2021)",
-            color_discrete_sequence=peach_palette,
+            hole=0,
+            title="Pie Chart: Share of Poor Families by Region (2021)",
+            color_discrete_sequence=blue_palette,
         )
-        fig_donut.update_traces(textposition="inside", textinfo="percent")
-        fig_donut.update_layout(
+        fig_pie.update_traces(textposition="inside", textinfo="percent")
+        fig_pie.update_layout(
             paper_bgcolor="white",
             margin=dict(t=50, b=30, l=20, r=20),
         )
-        st.plotly_chart(fig_donut, use_container_width=True)
+        st.plotly_chart(fig_pie, use_container_width=True)
 
     filtered_scatter = poverty_df[poverty_df["Poor_Families_2021"] >= min_families_scatter]
     fig_scatter = px.scatter(
@@ -523,7 +569,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         hover_name="Region",
         size="Poor_Families_2021",
         color="Threshold_Change_Pct",
-        color_continuous_scale=["#FFB5A7", "#E06D53", "#9E2A2B"],
+        color_continuous_scale=["#99C2FF", "#0066FF", "#002B80"],
         title=f"Scatter Plot: Poverty Threshold vs Poor Families (2021) — {min_families_scatter} and Above Only",
         labels={
             "Threshold_2021": "Poverty Threshold (2021 PHP)",
@@ -572,8 +618,8 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
             barmode="group",
             title="Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
             color_discrete_map={
-                "Gaussian Naive Bayes": "#E06D53",
-                "Decision Tree": "#FFB085",
+                "Gaussian Naive Bayes": "#0066FF",
+                "Decision Tree": "#38BDF8",
             },
         )
         fig_comp.update_layout(
@@ -603,7 +649,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. ROC Curve & AUC Analy
                 y=tpr_nb,
                 mode="lines",
                 name=f"Gaussian Naive Bayes (AUC = {auc_nb:.4f})",
-                line=dict(color="#E06D53", width=3),
+                line=dict(color="#0066FF", width=3),
             )
         )
         fig_roc_pov.add_trace(
@@ -612,7 +658,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. ROC Curve & AUC Analy
                 y=tpr_dt,
                 mode="lines",
                 name=f"Decision Tree (AUC = {auc_dt:.4f})",
-                line=dict(color="#F4A261", width=3, dash="dot"),
+                line=dict(color="#00B4D8", width=3, dash="dot"),
             )
         )
         fig_roc_pov.add_trace(
@@ -621,7 +667,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. ROC Curve & AUC Analy
                 y=[0, 1],
                 mode="lines",
                 name="Random Baseline (AUC = 0.5000)",
-                line=dict(color="#B08980", width=1.5, dash="dash"),
+                line=dict(color="#64748B", width=1.5, dash="dash"),
             )
         )
         fig_roc_pov.update_layout(
@@ -636,10 +682,10 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. ROC Curve & AUC Analy
     with roc_c2:
         fig_roc_dw = go.Figure()
         dw_colors = {
-            "Gaussian Naive Bayes": "#E06D53",
-            "Decision Tree": "#F4A261",
-            "Logistic Regression": "#9E2A2B",
-            "Random Forest": "#FF9E80",
+            "Gaussian Naive Bayes": "#0066FF",
+            "Decision Tree": "#00B4D8",
+            "Logistic Regression": "#002B80",
+            "Random Forest": "#38BDF8",
         }
         for m_name, res in dw_res.items():
             fig_roc_dw.add_trace(
@@ -657,7 +703,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. ROC Curve & AUC Analy
                 y=[0, 1],
                 mode="lines",
                 name="Baseline",
-                line=dict(color="#B08980", width=1, dash="dash"),
+                line=dict(color="#64748B", width=1, dash="dash"),
             )
         )
         fig_roc_dw.update_layout(
@@ -684,7 +730,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. Confusion Matrices (P
             text_auto=True,
             x=labels,
             y=labels,
-            color_continuous_scale=["#FFF3EE", "#FF9E80", "#D95D39"],
+            color_continuous_scale=["#EBF3FF", "#3385FF", "#003380"],
             labels=dict(x="Predicted Label", y="Actual Label", color="Count"),
             title=title,
         )
@@ -759,7 +805,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Decent Work Analytics
             orientation="h",
             title="Random Forest Top Feature Importances (Decent Work)",
             color="Importance",
-            color_continuous_scale=["#FFD1C1", "#E06D53"],
+            color_continuous_scale=["#99C2FF", "#0066FF"],
         )
         fig_imp.update_layout(
             plot_bgcolor="white",
