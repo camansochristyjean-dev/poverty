@@ -170,10 +170,7 @@ with st.sidebar:
 
     st.markdown("---")
     st.info(
-      "**SDG 1 & SDG 8 Alignment**
-          ^
-
-"
+        "**SDG 1 & SDG 8 Alignment**\n\n"
         "Evaluates regional poverty incidence alongside Decent Work & Economic Threshold pressures."
     )
 
