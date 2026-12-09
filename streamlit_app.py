@@ -4,7 +4,6 @@ import zipfile
 import requests
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
@@ -520,34 +519,39 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         unsafe_allow_html=True,
     )
 
-    # Google Colab Bar Chart (Pic 1 Style)
-    fig_collab_bar, ax_collab = plt.subplots(figsize=(14, 6.2))
-    ax_collab.bar(
-        regional_data["Region"],
-        regional_data["Poor_Families_2021"],
-        color="#5B84A2",
-        edgecolor="none",
+    # Google Colab Style Bar Chart (Pic 1)
+    fig_collab_bar = go.Figure(
+        data=[
+            go.Bar(
+                x=regional_data["Region"],
+                y=regional_data["Poor_Families_2021"],
+                marker_color="#5B84A2",
+            )
+        ]
     )
-    ax_collab.set_title(
-        "Number of Poor Families by Region (2021)",
-        fontsize=14,
-        fontweight="bold",
-        color="#000000",
+    fig_collab_bar.update_layout(
+        title=dict(
+            text="Number of Poor Families by Region (2021)",
+            x=0.5,
+            xanchor="center",
+            font=dict(size=18, color="#000000"),
+        ),
+        yaxis=dict(
+            title=dict(text="Poor Families (Dataset Values)", font=dict(size=13, color="#000000")),
+            gridcolor="#B0B0B0",
+            griddash="dash",
+            zeroline=False,
+        ),
+        xaxis=dict(
+            tickangle=-40,
+            tickfont=dict(size=11, color="#000000"),
+        ),
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+        margin=dict(t=60, b=130, l=55, r=25),
+        height=480,
     )
-    ax_collab.set_ylabel(
-        "Poor Families (Dataset Values)",
-        fontsize=11,
-        color="#000000",
-    )
-    ax_collab.set_facecolor("#FFFFFF")
-    fig_collab_bar.patch.set_facecolor("#FFFFFF")
-    ax_collab.grid(axis="y", linestyle="--", linewidth=0.7, alpha=0.7, color="#B0B0B0")
-    ax_collab.set_axisbelow(True)
-    plt.xticks(rotation=45, ha="right", fontsize=9.5, color="#000000")
-    plt.yticks(fontsize=9.5, color="#000000")
-    plt.tight_layout()
-    st.pyplot(fig_collab_bar, use_container_width=True)
-    plt.close(fig_collab_bar)
+    st.plotly_chart(fig_collab_bar, use_container_width=True)
 
     c1, c2 = (st.container(), st.container()) if is_mobile else st.columns([1.3, 1])
 
