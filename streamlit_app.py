@@ -511,7 +511,7 @@ for col, (title, val, sub) in zip(kpi_cols, kpis):
     )
 
 # ==========================================
-# 1. DESCRIPTIVE ANALYTICS (REGIONAL BAR, PIE CHART, SCATTER)
+# 1. DESCRIPTIVE ANALYTICS (BLUE COLAB BAR, PIE CHART, SCATTER)
 # ==========================================
 if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics (Poverty)"]:
     st.markdown(
@@ -519,13 +519,13 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         unsafe_allow_html=True,
     )
 
-    # Google Colab Style Bar Chart (Pic 1)
+    # Blue-styled Bar Chart (Pic 2 made blue)
     fig_collab_bar = go.Figure(
         data=[
             go.Bar(
                 x=regional_data["Region"],
                 y=regional_data["Poor_Families_2021"],
-                marker_color="#5B84A2",
+                marker_color="#0066FF",
             )
         ]
     )
@@ -538,7 +538,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         ),
         yaxis=dict(
             title=dict(text="Poor Families (Dataset Values)", font=dict(size=13, color="#000000")),
-            gridcolor="#B0B0B0",
+            gridcolor="#B6D4FE",
             griddash="dash",
             zeroline=False,
         ),
@@ -556,25 +556,6 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
     c1, c2 = (st.container(), st.container()) if is_mobile else st.columns([1.3, 1])
 
     with c1:
-        fig_bar = px.bar(
-            regional_data,
-            x="Region",
-            y="Poor_Families_2021",
-            title="Number of Poor Families by Region (2021)",
-            color="Poor_Families_2021",
-            color_continuous_scale=["#99C2FF", "#3385FF", "#0066FF", "#003380"],
-            labels={"Poor_Families_2021": "Poor Families (in thousands)"},
-        )
-        fig_bar.update_layout(
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-            xaxis_tickangle=-40,
-            coloraxis_showscale=False,
-            margin=dict(t=50, b=90, l=40, r=20),
-        )
-        st.plotly_chart(fig_bar, use_container_width=True)
-
-    with c2:
         total_poor = regional_data["Poor_Families_2021"].sum()
         regional_data["Percentage"] = (regional_data["Poor_Families_2021"] / total_poor) * 100
         main_regions = regional_data[regional_data["Percentage"] >= 3.0].copy()
@@ -609,23 +590,24 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         )
         st.plotly_chart(fig_pie, use_container_width=True)
 
-    filtered_scatter = poverty_df[poverty_df["Poor_Families_2021"] >= min_families_scatter]
-    fig_scatter = px.scatter(
-        filtered_scatter,
-        x="Threshold_2021",
-        y="Poor_Families_2021",
-        hover_name="Region",
-        size="Poor_Families_2021",
-        color="Threshold_Change_Pct",
-        color_continuous_scale=["#99C2FF", "#0066FF", "#002B80"],
-        title=f"Scatter Plot: Poverty Threshold vs Poor Families (2021) — {min_families_scatter} and Above Only",
-        labels={
-            "Threshold_2021": "Poverty Threshold (2021 PHP)",
-            "Poor_Families_2021": "Number of Poor Families (2021)",
-        },
-    )
-    fig_scatter.update_layout(plot_bgcolor="white", paper_bgcolor="white")
-    st.plotly_chart(fig_scatter, use_container_width=True)
+    with c2:
+        filtered_scatter = poverty_df[poverty_df["Poor_Families_2021"] >= min_families_scatter]
+        fig_scatter = px.scatter(
+            filtered_scatter,
+            x="Threshold_2021",
+            y="Poor_Families_2021",
+            hover_name="Region",
+            size="Poor_Families_2021",
+            color="Threshold_Change_Pct",
+            color_continuous_scale=["#99C2FF", "#0066FF", "#002B80"],
+            title=f"Scatter Plot: Poverty Threshold vs Poor Families (2021) — {min_families_scatter} and Above Only",
+            labels={
+                "Threshold_2021": "Poverty Threshold (2021 PHP)",
+                "Poor_Families_2021": "Number of Poor Families (2021)",
+            },
+        )
+        fig_scatter.update_layout(plot_bgcolor="white", paper_bgcolor="white")
+        st.plotly_chart(fig_scatter, use_container_width=True)
 
 # ==========================================
 # 2. PREDICTIVE ANALYTICS & COMPARISON MATRIX
@@ -643,18 +625,10 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
     dt_row_df = metrics_df[metrics_df["Model"] == "Decision Tree"][
         ["Accuracy", "Precision", "Recall", "F1-Score"]
     ]
-    comp_4_df = metrics_df.set_index("Model")[["Accuracy", "Precision", "Recall", "F1-Score"]]
 
-    # Pic 2 & Pic 3: Separate Clean Tables for Gaussian Naive Bayes & Decision Tree
     m_col1, m_col2 = (st.container(), st.container()) if is_mobile else st.columns(2)
 
     with m_col1:
-        st.markdown("**Gaussian Naive Bayes Evaluation (Poverty Dataset)**")
-        st.dataframe(
-            nb_row_df.style.format("{:.4f}"),
-            use_container_width=True,
-            hide_index=True,
-        )
         st.markdown("**Gaussian Naive Bayes Classification Report**")
         st.dataframe(
             pov_res["rep_nb"].style.format("{:.2f}", subset=["precision", "recall", "f1-score"]).format(
@@ -664,12 +638,6 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
         )
 
     with m_col2:
-        st.markdown("**Decision Tree Evaluation (Poverty Dataset)**")
-        st.dataframe(
-            dt_row_df.style.format("{:.4f}"),
-            use_container_width=True,
-            hide_index=True,
-        )
         st.markdown("**Decision Tree Classification Report**")
         st.dataframe(
             pov_res["rep_dt"].style.format("{:.2f}", subset=["precision", "recall", "f1-score"]).format(
@@ -678,14 +646,6 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
             use_container_width=True,
         )
 
-    # Pic 4: Separate Clean Table for Model Performance Comparison
-    st.markdown("**Model Performance Comparison**")
-    st.dataframe(
-        comp_4_df.style.format("{:.4f}"),
-        use_container_width=True,
-    )
-
-    # Pic 5: Comparison Chart for Each Model
     chart_c1, chart_c2 = (st.container(), st.container()) if is_mobile else st.columns(2)
 
     with chart_c1:
@@ -720,46 +680,30 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
         )
         st.plotly_chart(fig_dt_bar, use_container_width=True)
 
-    col_tbl, col_chart = (st.container(), st.container()) if is_mobile else st.columns([1, 1.2])
-
-    with col_tbl:
-        st.markdown("**Poverty Model Performance Comparison (Target: `High_Poverty_2021`)**")
-        styled_df = pov_res["metrics"].style.format(
-            {
-                "Accuracy": "{:.4f}",
-                "Precision": "{:.4f}",
-                "Recall": "{:.4f}",
-                "F1-Score": "{:.4f}",
-                "ROC AUC": "{:.4f}",
-            }
-        )
-        st.dataframe(styled_df, use_container_width=True, hide_index=True)
-
-    with col_chart:
-        melted = pov_res["metrics"].melt(
-            id_vars="Model",
-            value_vars=["Accuracy", "Precision", "Recall", "F1-Score"],
-            var_name="Metric",
-            value_name="Score",
-        )
-        fig_comp = px.bar(
-            melted,
-            x="Metric",
-            y="Score",
-            color="Model",
-            barmode="group",
-            title="Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
-            color_discrete_map={
-                "Gaussian Naive Bayes": "#0066FF",
-                "Decision Tree": "#38BDF8",
-            },
-        )
-        fig_comp.update_layout(
-            yaxis=dict(range=[0, 1.08]),
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-        )
-        st.plotly_chart(fig_comp, use_container_width=True)
+    melted = pov_res["metrics"].melt(
+        id_vars="Model",
+        value_vars=["Accuracy", "Precision", "Recall", "F1-Score"],
+        var_name="Metric",
+        value_name="Score",
+    )
+    fig_comp = px.bar(
+        melted,
+        x="Metric",
+        y="Score",
+        color="Model",
+        barmode="group",
+        title="Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
+        color_discrete_map={
+            "Gaussian Naive Bayes": "#0066FF",
+            "Decision Tree": "#38BDF8",
+        },
+    )
+    fig_comp.update_layout(
+        yaxis=dict(range=[0, 1.08]),
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+    )
+    st.plotly_chart(fig_comp, use_container_width=True)
 
 # ==========================================
 # 3. ROC CURVE & AUC
