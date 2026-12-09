@@ -519,7 +519,6 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         unsafe_allow_html=True,
     )
 
-    # Blue-styled Bar Chart (Pic 2 made blue)
     fig_collab_bar = go.Figure(
         data=[
             go.Bar(
@@ -625,7 +624,9 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
     dt_row_df = metrics_df[metrics_df["Model"] == "Decision Tree"][
         ["Accuracy", "Precision", "Recall", "F1-Score"]
     ]
+    comp_4_df = metrics_df.set_index("Model")[["Accuracy", "Precision", "Recall", "F1-Score"]]
 
+    # 1st: Classification Reports
     m_col1, m_col2 = (st.container(), st.container()) if is_mobile else st.columns(2)
 
     with m_col1:
@@ -646,6 +647,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
             use_container_width=True,
         )
 
+    # 2nd: Individual Model Comparison Bar Charts
     chart_c1, chart_c2 = (st.container(), st.container()) if is_mobile else st.columns(2)
 
     with chart_c1:
@@ -680,30 +682,12 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
         )
         st.plotly_chart(fig_dt_bar, use_container_width=True)
 
-    melted = pov_res["metrics"].melt(
-        id_vars="Model",
-        value_vars=["Accuracy", "Precision", "Recall", "F1-Score"],
-        var_name="Metric",
-        value_name="Score",
+    # 3rd: Model Performance Comparison Table (Pic 1)
+    st.markdown("**=== Model Performance Comparison ===**")
+    st.dataframe(
+        comp_4_df.style.format("{:.4f}").background_gradient(cmap="Blues", axis=None),
+        use_container_width=True,
     )
-    fig_comp = px.bar(
-        melted,
-        x="Metric",
-        y="Score",
-        color="Model",
-        barmode="group",
-        title="Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
-        color_discrete_map={
-            "Gaussian Naive Bayes": "#0066FF",
-            "Decision Tree": "#38BDF8",
-        },
-    )
-    fig_comp.update_layout(
-        yaxis=dict(range=[0, 1.08]),
-        plot_bgcolor="white",
-        paper_bgcolor="white",
-    )
-    st.plotly_chart(fig_comp, use_container_width=True)
 
 # ==========================================
 # 3. ROC CURVE & AUC
@@ -792,53 +776,43 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. ROC Curve & AUC Analy
         st.plotly_chart(fig_roc_dw, use_container_width=True)
 
 # ==========================================
-# 4. CONFUSION MATRICES (POVERTY + 4 DECENT WORK MODELS)
+# 4. CONFUSION MATRICES (PIC 2: GAUSSIAN NAIVE BAYES & DECISION TREE)
 # ==========================================
 if nav_section in ["All Modules (Complete Dashboard)", "4. Confusion Matrices (Poverty & Decent Work)"]:
     st.markdown(
-        '<div class="section-banner">4. Confusion Matrices — Poverty (2 Models) & Decent Work (4 Models)</div>',
+        '<div class="section-banner">4. Confusion Matrices — Gaussian Naive Bayes & Decision Tree</div>',
         unsafe_allow_html=True,
     )
 
-    def plot_cm_heatmap(cm, title, labels):
+    def plot_cm_pic2(cm, title, colorscale):
         fig = px.imshow(
             cm,
             text_auto=True,
-            x=labels,
-            y=labels,
-            color_continuous_scale=["#EBF3FF", "#3385FF", "#003380"],
-            labels=dict(x="Predicted Label", y="Actual Label", color="Count"),
+            x=["Low", "High"],
+            y=["Low", "High"],
+            color_continuous_scale=colorscale,
+            labels=dict(x="Predicted label", y="True label", color=""),
             title=title,
         )
         fig.update_layout(
+            title=dict(text=title, x=0.5, xanchor="center"),
             paper_bgcolor="white",
-            coloraxis_showscale=False,
-            margin=dict(t=45, b=35, l=35, r=20),
-            height=320,
+            margin=dict(t=50, b=45, l=45, r=25),
+            height=420,
         )
         return fig
 
-    st.markdown("**A. Poverty Dataset Confusion Matrices**")
-    p_cm_cols = [st.container(), st.container()] if is_mobile else st.columns(2)
-    with p_cm_cols[0]:
+    cm_cols = [st.container(), st.container()] if is_mobile else st.columns(2)
+    with cm_cols[0]:
         st.plotly_chart(
-            plot_cm_heatmap(pov_res["cm_nb"], "Poverty: Gaussian Naive Bayes", ["Low Poverty", "High Poverty"]),
+            plot_cm_pic2(pov_res["cm_nb"], "Gaussian Naive Bayes", ["#F7FBFF", "#6BAED6", "#08306B"]),
             use_container_width=True,
         )
-    with p_cm_cols[1]:
+    with cm_cols[1]:
         st.plotly_chart(
-            plot_cm_heatmap(pov_res["cm_dt"], "Poverty: Decision Tree", ["Low Poverty", "High Poverty"]),
+            plot_cm_pic2(pov_res["cm_dt"], "Decision Tree", ["#F7FCF5", "#74C476", "#00441B"]),
             use_container_width=True,
         )
-
-    st.markdown("**B. Decent Work Dataset Confusion Matrices (4 Models)**")
-    dw_cm_cols = [st.container() for _ in range(4)] if is_mobile else st.columns(4)
-    for idx, (m_name, res) in enumerate(dw_res.items()):
-        with dw_cm_cols[idx]:
-            st.plotly_chart(
-                plot_cm_heatmap(res["cm"], f"Decent Work: {m_name}", ["Low", "High"]),
-                use_container_width=True,
-            )
 
 # ==========================================
 # 5. DECENT WORK ANALYTICS (LOGISTIC REGRESSION & RANDOM FOREST)
