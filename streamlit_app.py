@@ -102,12 +102,13 @@ st.markdown(
     }}
     .blue-header h1 {{
         margin: 0;
-        font-size: 1.75rem;
+        font-size: 1.45rem;
         font-weight: 800;
         color: #FFFFFF;
+        line-height: 1.3;
     }}
     .blue-header p {{
-        margin: 4px 0 0 0;
+        margin: 6px 0 0 0;
         font-size: 0.95rem;
         color: #E0EEFF;
     }}
@@ -155,7 +156,7 @@ st.markdown(
             padding: 16px;
         }}
         .blue-header h1 {{
-            font-size: 1.35rem;
+            font-size: 1.15rem;
         }}
     }}
     </style>
@@ -181,7 +182,7 @@ st.markdown(
     <div class="blue-header">
         <div>{POVERTY_LOGO_SVG}</div>
         <div>
-            <h1>Philippine Poverty & Decent Work Analytics Dashboard</h1>
+            <h1>First Semester Per Capita Poverty Threshold and Magnitude of Poor Families with Measures of Precision, by Region, Province and Highly Urbanized Cities:  2018u and 2021</h1>
             <p>Descriptive Regional Insights, Predictive Classification Models & Labor Market Evaluation</p>
         </div>
     </div>
