@@ -4,6 +4,7 @@ import zipfile
 import requests
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
@@ -13,6 +14,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     auc,
+    classification_report,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -393,11 +395,16 @@ def train_poverty_models(df):
         }
     )
 
+    rep_nb_dict = classification_report(y_test_nb, y_pred_nb, output_dict=True, zero_division=0)
+    rep_dt_dict = classification_report(y_test_dt, y_pred_dt, output_dict=True, zero_division=0)
+
     return {
         "metrics": metrics,
         "cm_nb": confusion_matrix(y_test_nb, y_pred_nb),
         "cm_dt": confusion_matrix(y_test_dt, y_pred_dt),
         "roc": (fpr_nb, tpr_nb, auc_nb, fpr_dt, tpr_dt, auc_dt),
+        "rep_nb": pd.DataFrame(rep_nb_dict).transpose(),
+        "rep_dt": pd.DataFrame(rep_dt_dict).transpose(),
     }
 
 
@@ -513,6 +520,35 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         unsafe_allow_html=True,
     )
 
+    # Google Colab Bar Chart (Pic 1 Style)
+    fig_collab_bar, ax_collab = plt.subplots(figsize=(14, 6.2))
+    ax_collab.bar(
+        regional_data["Region"],
+        regional_data["Poor_Families_2021"],
+        color="#5B84A2",
+        edgecolor="none",
+    )
+    ax_collab.set_title(
+        "Number of Poor Families by Region (2021)",
+        fontsize=14,
+        fontweight="bold",
+        color="#000000",
+    )
+    ax_collab.set_ylabel(
+        "Poor Families (Dataset Values)",
+        fontsize=11,
+        color="#000000",
+    )
+    ax_collab.set_facecolor("#FFFFFF")
+    fig_collab_bar.patch.set_facecolor("#FFFFFF")
+    ax_collab.grid(axis="y", linestyle="--", linewidth=0.7, alpha=0.7, color="#B0B0B0")
+    ax_collab.set_axisbelow(True)
+    plt.xticks(rotation=45, ha="right", fontsize=9.5, color="#000000")
+    plt.yticks(fontsize=9.5, color="#000000")
+    plt.tight_layout()
+    st.pyplot(fig_collab_bar, use_container_width=True)
+    plt.close(fig_collab_bar)
+
     c1, c2 = (st.container(), st.container()) if is_mobile else st.columns([1.3, 1])
 
     with c1:
@@ -595,6 +631,90 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
         '<div class="section-banner">2. Predictive Analytics & Comparison Matrix (Gaussian Naive Bayes vs Decision Tree)</div>',
         unsafe_allow_html=True,
     )
+
+    metrics_df = pov_res["metrics"]
+    nb_row_df = metrics_df[metrics_df["Model"] == "Gaussian Naive Bayes"][
+        ["Accuracy", "Precision", "Recall", "F1-Score"]
+    ]
+    dt_row_df = metrics_df[metrics_df["Model"] == "Decision Tree"][
+        ["Accuracy", "Precision", "Recall", "F1-Score"]
+    ]
+    comp_4_df = metrics_df.set_index("Model")[["Accuracy", "Precision", "Recall", "F1-Score"]]
+
+    # Pic 2 & Pic 3: Separate Clean Tables for Gaussian Naive Bayes & Decision Tree
+    m_col1, m_col2 = (st.container(), st.container()) if is_mobile else st.columns(2)
+
+    with m_col1:
+        st.markdown("**Gaussian Naive Bayes Evaluation (Poverty Dataset)**")
+        st.dataframe(
+            nb_row_df.style.format("{:.4f}"),
+            use_container_width=True,
+            hide_index=True,
+        )
+        st.markdown("**Gaussian Naive Bayes Classification Report**")
+        st.dataframe(
+            pov_res["rep_nb"].style.format("{:.2f}", subset=["precision", "recall", "f1-score"]).format(
+                "{:.0f}", subset=["support"]
+            ),
+            use_container_width=True,
+        )
+
+    with m_col2:
+        st.markdown("**Decision Tree Evaluation (Poverty Dataset)**")
+        st.dataframe(
+            dt_row_df.style.format("{:.4f}"),
+            use_container_width=True,
+            hide_index=True,
+        )
+        st.markdown("**Decision Tree Classification Report**")
+        st.dataframe(
+            pov_res["rep_dt"].style.format("{:.2f}", subset=["precision", "recall", "f1-score"]).format(
+                "{:.0f}", subset=["support"]
+            ),
+            use_container_width=True,
+        )
+
+    # Pic 4: Separate Clean Table for Model Performance Comparison
+    st.markdown("**Model Performance Comparison**")
+    st.dataframe(
+        comp_4_df.style.format("{:.4f}"),
+        use_container_width=True,
+    )
+
+    # Pic 5: Comparison Chart for Each Model
+    chart_c1, chart_c2 = (st.container(), st.container()) if is_mobile else st.columns(2)
+
+    with chart_c1:
+        nb_chart_df = nb_row_df.melt(var_name="Metric", value_name="Score")
+        fig_nb_bar = px.bar(
+            nb_chart_df,
+            x="Metric",
+            y="Score",
+            title="Gaussian Naive Bayes — Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
+            color_discrete_sequence=["#0066FF"],
+        )
+        fig_nb_bar.update_layout(
+            yaxis=dict(range=[0, 1.08]),
+            plot_bgcolor="white",
+            paper_bgcolor="white",
+        )
+        st.plotly_chart(fig_nb_bar, use_container_width=True)
+
+    with chart_c2:
+        dt_chart_df = dt_row_df.melt(var_name="Metric", value_name="Score")
+        fig_dt_bar = px.bar(
+            dt_chart_df,
+            x="Metric",
+            y="Score",
+            title="Decision Tree — Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
+            color_discrete_sequence=["#38BDF8"],
+        )
+        fig_dt_bar.update_layout(
+            yaxis=dict(range=[0, 1.08]),
+            plot_bgcolor="white",
+            paper_bgcolor="white",
+        )
+        st.plotly_chart(fig_dt_bar, use_container_width=True)
 
     col_tbl, col_chart = (st.container(), st.container()) if is_mobile else st.columns([1, 1.2])
 
