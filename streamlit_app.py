@@ -329,7 +329,6 @@ if st.session_state.active_tab not in [full for _, full in NAV_OPTIONS]:
     st.session_state.active_tab = "All Modules (Complete Dashboard)"
 
 with st.sidebar:
-    st.markdown("### 🏜️ Poverty Analytics (Warm Beige)")
     view_mode = st.radio(
         "Device Layout Preview",
         ["Web Desktop View", "Mobile Compact View"],
@@ -752,7 +751,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
         st.plotly_chart(fig_dt_bar, use_container_width=True, key="dt_bar_chart")
 
     # 3rd: Pic 3 — Comparison Table + Matching Predictive Analysis Bar Chart
-    st.markdown("**=== Model Performance Comparison ===**")
+    st.markdown("**Model Performance Comparison**")
     pic3_col1, pic3_col2 = (st.container(), st.container()) if is_mobile else st.columns([1.05, 1.25])
 
     with pic3_col1:
