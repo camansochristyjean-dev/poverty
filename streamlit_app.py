@@ -329,6 +329,7 @@ if st.session_state.active_tab not in [full for _, full in NAV_OPTIONS]:
     st.session_state.active_tab = "All Modules (Complete Dashboard)"
 
 with st.sidebar:
+    st.markdown("### 🏜️ Poverty")
     view_mode = st.radio(
         "Device Layout Preview",
         ["Web Desktop View", "Mobile Compact View"],
