@@ -28,7 +28,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 # ==========================================
-# PAGE CONFIGURATION & WARM EARTH / TERRACOTTA THEME (MATCHING LOGO 2)
+# PAGE CONFIGURATION & DARK EARTH / ESPRESSO THEME (GENTLE ON THE EYES)
 # ==========================================
 st.set_page_config(
     page_title="Poverty & Decent Work Analytics Dashboard",
@@ -37,24 +37,34 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-EARTH_PRIMARY = "#7D5A3C"
-EARTH_DARK = "#2B2118"
-EARTH_DEEP = "#5C3D28"
-EARTH_BG = "#F7F3EE"
-EARTH_CARD = "#FFFFFF"
-EARTH_TEXT = "#2B2118"
+DARK_BG = "#14100D"
+DARK_SURFACE = "#1E1813"
+DARK_CARD = "#241C16"
+DARK_BORDER = "#3B2E24"
+DARK_TEXT = "#EFE6DC"
+DARK_MUTED = "#C7B49E"
+ACCENT_WARM = "#C48B5A"
+ACCENT_DEEP = "#8C5832"
+
+PLOT_BG = "#1B1511"
+PLOT_PAPER = "#1B1511"
+PLOT_GRID = "#32271F"
+PLOT_FONT = "#EFE6DC"
 
 st.markdown(
     f"""
     <style>
     .stApp {{
-        background-color: {EARTH_BG};
-        color: {EARTH_TEXT};
+        background-color: {DARK_BG};
+        color: {DARK_TEXT};
         font-family: 'Inter', 'Segoe UI', sans-serif;
     }}
+    [data-testid="stHeader"] {{
+        background-color: rgba(20, 16, 13, 0.88);
+    }}
     section[data-testid="stSidebar"] {{
-        background-color: #EFE8DF;
-        border-right: 1px solid #D8C9B8;
+        background-color: {DARK_SURFACE};
+        border-right: 1px solid {DARK_BORDER};
     }}
     section[data-testid="stSidebar"] label,
     section[data-testid="stSidebar"] p,
@@ -62,13 +72,13 @@ st.markdown(
     section[data-testid="stSidebar"] h2,
     section[data-testid="stSidebar"] h3,
     section[data-testid="stSidebar"] span {{
-        color: #2B2118;
+        color: {DARK_TEXT};
     }}
     section[data-testid="stSidebar"] [data-baseweb="radio"] div:first-child {{
-        border-color: #7D5A3C !important;
+        border-color: {ACCENT_WARM} !important;
     }}
     section[data-testid="stSidebar"] div[role="slider"] {{
-        background-color: #7D5A3C !important;
+        background-color: {ACCENT_WARM} !important;
     }}
     section[data-testid="stSidebar"] .stButton > button {{
         width: 100%;
@@ -80,107 +90,134 @@ st.markdown(
         padding: 0.6rem 0.9rem;
         margin-bottom: 4px;
         transition: all 0.2s ease-in-out;
-        box-shadow: 0 2px 6px rgba(92, 61, 40, 0.10);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }}
     section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
-        background: linear-gradient(135deg, #7D5A3C 0%, #5C3D28 100%);
-        color: #FFFFFF !important;
-        border: 1px solid #5C3D28;
-        box-shadow: 0 4px 12px rgba(92, 61, 40, 0.30);
+        background: linear-gradient(135deg, {ACCENT_WARM} 0%, {ACCENT_DEEP} 100%);
+        color: #14100D !important;
+        border: 1px solid {ACCENT_WARM};
+        box-shadow: 0 4px 12px rgba(196, 139, 90, 0.28);
     }}
     section[data-testid="stSidebar"] .stButton > button[kind="primary"] p,
     section[data-testid="stSidebar"] .stButton > button[kind="primary"] span {{
-        color: #FFFFFF !important;
+        color: #14100D !important;
+        font-weight: 700;
     }}
     section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
-        background-color: #FFFFFF;
-        color: #5C3D28;
-        border: 1.5px solid #CBB69E;
+        background-color: {DARK_CARD};
+        color: {DARK_TEXT};
+        border: 1px solid {DARK_BORDER};
     }}
     section[data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {{
-        background-color: #F3ECE2;
-        border-color: #7D5A3C;
-        color: #2B2118;
+        background-color: #2E241C;
+        border-color: {ACCENT_WARM};
+        color: #FFFFFF;
     }}
-    .earth-header {{
-        background: linear-gradient(135deg, #8C6545 0%, #5C3D28 55%, #2B2118 100%);
+    .dark-header {{
+        background: linear-gradient(135deg, #2B2017 0%, #1C1510 55%, #120E0B 100%);
         padding: 20px 28px;
         border-radius: 16px;
-        color: white;
+        color: {DARK_TEXT};
         display: flex;
         align-items: center;
         gap: 20px;
-        box-shadow: 0 8px 22px rgba(43, 33, 24, 0.22);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
         margin-bottom: 18px;
-        border: 1px solid rgba(247, 243, 238, 0.2);
+        border: 1px solid {DARK_BORDER};
     }}
-    .earth-header h1 {{
+    .dark-header h1 {{
         margin: 0;
         font-size: 1.42rem;
         font-weight: 800;
-        color: #FAF6F0;
+        color: #FAF4EC;
         line-height: 1.3;
     }}
-    .earth-header p {{
+    .dark-header p {{
         margin: 6px 0 0 0;
         font-size: 0.95rem;
-        color: #E8DDD0;
+        color: {DARK_MUTED};
     }}
     .logo-frame {{
-        background-color: #F7F3EE;
+        background-color: #F4ECE1;
         padding: 6px;
         border-radius: 14px;
-        border: 2px solid #CBB69E;
-        box-shadow: 0 4px 12px rgba(43, 33, 24, 0.25);
+        border: 2px solid {ACCENT_WARM};
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
     }}
     .kpi-card {{
-        background-color: {EARTH_CARD};
-        border-left: 5px solid {EARTH_PRIMARY};
+        background-color: {DARK_CARD};
+        border-left: 5px solid {ACCENT_WARM};
+        border-top: 1px solid {DARK_BORDER};
+        border-right: 1px solid {DARK_BORDER};
+        border-bottom: 1px solid {DARK_BORDER};
         border-radius: 12px;
         padding: 16px 20px;
-        box-shadow: 0 4px 12px rgba(92, 61, 40, 0.08);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
         margin-bottom: 12px;
     }}
     .kpi-title {{
         font-size: 0.82rem;
         font-weight: 600;
         text-transform: uppercase;
-        color: #7D5A3C;
+        color: {ACCENT_WARM};
         letter-spacing: 0.5px;
     }}
     .kpi-value {{
         font-size: 1.65rem;
         font-weight: 800;
-        color: {EARTH_DARK};
+        color: #FAF4EC;
         margin-top: 4px;
     }}
     .kpi-sub {{
         font-size: 0.78rem;
-        color: #9C714D;
+        color: {DARK_MUTED};
         font-weight: 500;
         margin-top: 2px;
     }}
     .section-banner {{
-        background: linear-gradient(90deg, #EDE3D7 0%, #F7F2EB 100%);
-        border-left: 5px solid {EARTH_PRIMARY};
+        background: linear-gradient(90deg, #292018 0%, #1B1511 100%);
+        border-left: 5px solid {ACCENT_WARM};
+        border-top: 1px solid {DARK_BORDER};
+        border-right: 1px solid {DARK_BORDER};
+        border-bottom: 1px solid {DARK_BORDER};
         padding: 10px 16px;
         border-radius: 8px;
         font-weight: 700;
         font-size: 1.15rem;
-        color: {EARTH_DARK};
+        color: #FAF4EC;
         margin: 18px 0 12px 0;
     }}
+    [data-testid="stMetric"] {{
+        background-color: {DARK_CARD};
+        border: 1px solid {DARK_BORDER};
+        border-left: 4px solid {ACCENT_WARM};
+        padding: 12px 16px;
+        border-radius: 10px;
+    }}
+    [data-testid="stMetricLabel"] {{
+        color: {DARK_MUTED} !important;
+    }}
+    [data-testid="stMetricValue"] {{
+        color: #FAF4EC !important;
+    }}
+    .stDownloadButton > button {{
+        background: linear-gradient(135deg, {ACCENT_WARM} 0%, {ACCENT_DEEP} 100%);
+        color: #14100D !important;
+        border: none;
+        font-weight: 700;
+        border-radius: 8px;
+    }}
     @media (max-width: 768px) {{
-        .earth-header {{
+        .dark-header {{
             flex-direction: column;
             text-align: center;
             padding: 16px;
         }}
-        .earth-header h1 {{
+        .dark-header h1 {{
             font-size: 1.15rem;
         }}
     }}
@@ -189,6 +226,23 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+def style_dark_fig(fig, height=None, showlegend=None):
+    layout_kwargs = dict(
+        plot_bgcolor=PLOT_BG,
+        paper_bgcolor=PLOT_PAPER,
+        font=dict(color=PLOT_FONT),
+    )
+    if height is not None:
+        layout_kwargs["height"] = height
+    if showlegend is not None:
+        layout_kwargs["showlegend"] = showlegend
+    fig.update_layout(**layout_kwargs)
+    fig.update_xaxes(gridcolor=PLOT_GRID, zerolinecolor=PLOT_GRID, tickfont=dict(color=PLOT_FONT))
+    fig.update_yaxes(gridcolor=PLOT_GRID, zerolinecolor=PLOT_GRID, tickfont=dict(color=PLOT_FONT))
+    return fig
+
+
 # ==========================================
 # CUSTOM POVERTY LOGO (2ND LOGO) & HEADER
 # ==========================================
@@ -196,7 +250,7 @@ POVERTY_LOGO_B64 = "iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAYAAAA8AXHiAABm/UlEQVR42u2d
 
 st.markdown(
     f"""
-    <div class="earth-header">
+    <div class="dark-header">
         <div class="logo-frame">
             <img src="data:image/png;base64,{POVERTY_LOGO_B64}" width="74" height="74" style="border-radius: 10px; display: block;" alt="Poverty Awareness Action Support Logo" />
         </div>
@@ -255,9 +309,6 @@ decent_work_df = load_decent_work_data()
 
 # ==========================================
 # VERTICAL SIDEBAR NAVIGATION BUTTONS
-# (Removed Decent Work Analytics button & section;
-#  Confusion Matrices on 4th button, ROC Curve on 5th button,
-#  plus Visualizations & Future Prediction buttons)
 # ==========================================
 NAV_OPTIONS = [
     ("All Modules", "All Modules (Complete Dashboard)"),
@@ -277,7 +328,7 @@ if st.session_state.active_tab not in [full for _, full in NAV_OPTIONS]:
     st.session_state.active_tab = "All Modules (Complete Dashboard)"
 
 with st.sidebar:
-    st.markdown("### 🟤 Poverty Analytics")
+    st.markdown("### 🌙 Poverty Analytics (Dark Mode)")
     view_mode = st.radio(
         "Device Layout Preview",
         ["Web Desktop View", "Mobile Compact View"],
@@ -545,7 +596,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
             go.Bar(
                 x=regional_data["Region"],
                 y=regional_data["Poor_Families_2021"],
-                marker_color="#7D5A3C",
+                marker_color="#C48B5A",
             )
         ]
     )
@@ -554,23 +605,20 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
             text="Number of Poor Families by Region (2021)",
             x=0.5,
             xanchor="center",
-            font=dict(size=18, color="#2B2118"),
+            font=dict(size=18, color="#FAF4EC"),
         ),
         yaxis=dict(
-            title=dict(text="Poor Families (Dataset Values)", font=dict(size=13, color="#2B2118")),
-            gridcolor="#E2D5C6",
+            title=dict(text="Poor Families (Dataset Values)", font=dict(size=13, color="#EFE6DC")),
             griddash="dash",
             zeroline=False,
         ),
         xaxis=dict(
             tickangle=-40,
-            tickfont=dict(size=11, color="#2B2118"),
+            tickfont=dict(size=11, color="#EFE6DC"),
         ),
-        plot_bgcolor="white",
-        paper_bgcolor="white",
         margin=dict(t=60, b=130, l=55, r=25),
-        height=480,
     )
+    style_dark_fig(fig_collab_bar, height=480)
     st.plotly_chart(fig_collab_bar, use_container_width=True, key="desc_bar_chart")
 
     c1, c2 = (st.container(), st.container()) if is_mobile else st.columns([1.3, 1])
@@ -592,9 +640,9 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         else:
             pie_df = main_regions[["Region", "Poor_Families_2021"]]
 
-        earth_palette = [
-            "#5C3D28", "#7D5A3C", "#9C714D", "#B88B63", "#D2AE89",
-            "#3D291A", "#A67B5B", "#C19A6B", "#8B5A2B", "#D9B99B",
+        earth_dark_palette = [
+            "#C48B5A", "#9E6B40", "#D9A87E", "#7A4E2B", "#E6C19E",
+            "#B07A4C", "#8C5832", "#CFA076", "#663E20", "#EBD0B5",
         ]
         fig_pie = px.pie(
             pie_df,
@@ -602,13 +650,11 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
             names="Region",
             hole=0,
             title="Pie Chart: Share of Poor Families by Region (2021)",
-            color_discrete_sequence=earth_palette,
+            color_discrete_sequence=earth_dark_palette,
         )
-        fig_pie.update_traces(textposition="inside", textinfo="percent")
-        fig_pie.update_layout(
-            paper_bgcolor="white",
-            margin=dict(t=50, b=30, l=20, r=20),
-        )
+        fig_pie.update_traces(textposition="inside", textinfo="percent", textfont=dict(color="#14100D"))
+        fig_pie.update_layout(margin=dict(t=50, b=30, l=20, r=20))
+        style_dark_fig(fig_pie)
         st.plotly_chart(fig_pie, use_container_width=True, key="desc_pie_chart")
 
     with c2:
@@ -620,14 +666,14 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
             hover_name="Region",
             size="Poor_Families_2021",
             color="Threshold_Change_Pct",
-            color_continuous_scale=["#D8C3AE", "#8C6545", "#2B2118"],
+            color_continuous_scale=["#5C3D28", "#C48B5A", "#F2D5B8"],
             title=f"Scatter Plot: Poverty Threshold vs Poor Families (2021) — {min_families_scatter} and Above Only",
             labels={
                 "Threshold_2021": "Poverty Threshold (2021 PHP)",
                 "Poor_Families_2021": "Number of Poor Families (2021)",
             },
         )
-        fig_scatter.update_layout(plot_bgcolor="white", paper_bgcolor="white")
+        style_dark_fig(fig_scatter)
         st.plotly_chart(fig_scatter, use_container_width=True, key="desc_scatter_chart")
 
 # ==========================================
@@ -682,14 +728,11 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
             y="Score",
             text=nb_chart_df["Score"].map(lambda v: f"{v:.4f}"),
             title="Gaussian Naive Bayes — Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
-            color_discrete_sequence=["#5C3D28"],
+            color_discrete_sequence=["#C48B5A"],
         )
         fig_nb_bar.update_traces(textposition="outside")
-        fig_nb_bar.update_layout(
-            yaxis=dict(range=[0, 1.12]),
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-        )
+        fig_nb_bar.update_layout(yaxis=dict(range=[0, 1.12]))
+        style_dark_fig(fig_nb_bar)
         st.plotly_chart(fig_nb_bar, use_container_width=True, key="nb_bar_chart")
 
     with chart_c2:
@@ -700,14 +743,11 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
             y="Score",
             text=dt_chart_df["Score"].map(lambda v: f"{v:.4f}"),
             title="Decision Tree — Comparison Matrix: Accuracy, Precision, Recall & F1-Score",
-            color_discrete_sequence=["#B88B63"],
+            color_discrete_sequence=["#DFB086"],
         )
         fig_dt_bar.update_traces(textposition="outside")
-        fig_dt_bar.update_layout(
-            yaxis=dict(range=[0, 1.12]),
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-        )
+        fig_dt_bar.update_layout(yaxis=dict(range=[0, 1.12]))
+        style_dark_fig(fig_dt_bar)
         st.plotly_chart(fig_dt_bar, use_container_width=True, key="dt_bar_chart")
 
     # 3rd: Pic 3 — Comparison Table + Matching Predictive Analysis Bar Chart
@@ -734,16 +774,13 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
             text=comp_long_df["Score"].map(lambda v: f"{v:.4f}"),
             title="Model Performance Comparison — Accuracy, Precision, Recall & F1-Score",
             color_discrete_map={
-                "Gaussian Naive Bayes": "#5C3D28",
-                "Decision Tree": "#B88B63",
+                "Gaussian Naive Bayes": "#C48B5A",
+                "Decision Tree": "#DFB086",
             },
         )
         fig_comp_pic3.update_traces(textposition="outside")
-        fig_comp_pic3.update_layout(
-            yaxis=dict(range=[0, 1.15]),
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-        )
+        fig_comp_pic3.update_layout(yaxis=dict(range=[0, 1.15]))
+        style_dark_fig(fig_comp_pic3)
         st.plotly_chart(fig_comp_pic3, use_container_width=True, key="comp_4_pic3_chart")
 
 # ==========================================
@@ -762,11 +799,9 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. Confusion Matrices (P
         )
         fig.update_layout(
             title=dict(text=title, x=0.5, xanchor="center"),
-            paper_bgcolor="white",
             margin=dict(t=55, b=45, l=45, r=25),
-            height=420,
         )
-        return fig
+        return style_dark_fig(fig, height=420)
 
     st.markdown(
         '<div class="section-banner">3. Confusion Matrices — Gaussian Naive Bayes & Decision Tree</div>',
@@ -778,7 +813,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. Confusion Matrices (P
             plot_cm_styled(
                 pov_res["cm_nb"],
                 "Gaussian Naive Bayes",
-                ["#FAF6F0", "#B88B63", "#3D291A"],
+                ["#241C16", "#8C5832", "#D9A87E"],
             ),
             use_container_width=True,
             key="cm_pic1_nb_chart",
@@ -788,7 +823,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. Confusion Matrices (P
             plot_cm_styled(
                 pov_res["cm_dt"],
                 "Decision Tree",
-                ["#F7F3EE", "#9C714D", "#2B2118"],
+                ["#241C16", "#7A4E2B", "#C48B5A"],
             ),
             use_container_width=True,
             key="cm_pic1_dt_chart",
@@ -804,7 +839,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. Confusion Matrices (P
             plot_cm_styled(
                 dw_res["Logistic Regression"]["cm"],
                 "Logistic Regression",
-                ["#FAF6F0", "#C19A6B", "#5C3D28"],
+                ["#241C16", "#9E6B40", "#E6C19E"],
             ),
             use_container_width=True,
             key="cm_pic2_lr_chart",
@@ -814,7 +849,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "3. Confusion Matrices (P
             plot_cm_styled(
                 dw_res["Random Forest"]["cm"],
                 "Random Forest",
-                ["#FFF8F0", "#D98A4E", "#6E3514"],
+                ["#241C16", "#B07A4C", "#F2D5B8"],
             ),
             use_container_width=True,
             key="cm_pic2_rf_chart",
@@ -840,7 +875,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. ROC Curve & AUC Analy
                 y=tpr_nb,
                 mode="lines",
                 name=f"Gaussian Naive Bayes (AUC = {auc_nb:.4f})",
-                line=dict(color="#5C3D28", width=3),
+                line=dict(color="#C48B5A", width=3),
             )
         )
         fig_roc_pov.add_trace(
@@ -849,7 +884,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. ROC Curve & AUC Analy
                 y=tpr_dt,
                 mode="lines",
                 name=f"Decision Tree (AUC = {auc_dt:.4f})",
-                line=dict(color="#B88B63", width=3, dash="dot"),
+                line=dict(color="#E6C19E", width=3, dash="dot"),
             )
         )
         fig_roc_pov.add_trace(
@@ -858,25 +893,24 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. ROC Curve & AUC Analy
                 y=[0, 1],
                 mode="lines",
                 name="Random Baseline (AUC = 0.5000)",
-                line=dict(color="#8C7B6B", width=1.5, dash="dash"),
+                line=dict(color="#8A7664", width=1.5, dash="dash"),
             )
         )
         fig_roc_pov.update_layout(
             title="ROC Curve Comparison — Poverty Dataset",
             xaxis_title="False Positive Rate (1 - Specificity)",
             yaxis_title="True Positive Rate (Sensitivity)",
-            plot_bgcolor="white",
-            paper_bgcolor="white",
         )
+        style_dark_fig(fig_roc_pov)
         st.plotly_chart(fig_roc_pov, use_container_width=True, key="roc_pov_chart")
 
     with roc_c2:
         fig_roc_dw = go.Figure()
         dw_colors = {
-            "Gaussian Naive Bayes": "#5C3D28",
-            "Decision Tree": "#B88B63",
-            "Logistic Regression": "#2B2118",
-            "Random Forest": "#9C714D",
+            "Gaussian Naive Bayes": "#C48B5A",
+            "Decision Tree": "#E6C19E",
+            "Logistic Regression": "#9E6B40",
+            "Random Forest": "#F2D5B8",
         }
         for m_name, res in dw_res.items():
             fig_roc_dw.add_trace(
@@ -894,16 +928,15 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. ROC Curve & AUC Analy
                 y=[0, 1],
                 mode="lines",
                 name="Baseline",
-                line=dict(color="#8C7B6B", width=1, dash="dash"),
+                line=dict(color="#8A7664", width=1, dash="dash"),
             )
         )
         fig_roc_dw.update_layout(
             title="ROC Curve Comparison — Decent Work Dataset (4 Models)",
             xaxis_title="False Positive Rate",
             yaxis_title="True Positive Rate",
-            plot_bgcolor="white",
-            paper_bgcolor="white",
         )
+        style_dark_fig(fig_roc_dw)
         st.plotly_chart(fig_roc_dw, use_container_width=True, key="roc_dw_chart")
 
 # ==========================================
@@ -936,7 +969,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Visualizations (Line,
                 y=reg_line_df["Threshold_2018"],
                 mode="lines+markers",
                 name="2018u Threshold (PHP)",
-                line=dict(color="#B88B63", width=2.5, dash="dash"),
+                line=dict(color="#A8764A", width=2.5, dash="dash"),
                 marker=dict(size=7),
             )
         )
@@ -946,20 +979,18 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Visualizations (Line,
                 y=reg_line_df["Threshold_2021"],
                 mode="lines+markers",
                 name="2021 Threshold (PHP)",
-                line=dict(color="#5C3D28", width=3),
+                line=dict(color="#E6B88A", width=3),
                 marker=dict(size=8),
             )
         )
         fig_line_pov.update_layout(
             title="Line Chart: Per Capita Poverty Threshold Trajectory (2018u vs 2021)",
             xaxis=dict(title="Region", tickangle=-35, tickfont=dict(size=10)),
-            yaxis=dict(title="Poverty Threshold (PHP)", gridcolor="#E2D5C6"),
-            plot_bgcolor="white",
-            paper_bgcolor="white",
+            yaxis=dict(title="Poverty Threshold (PHP)"),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
             margin=dict(t=70, b=110, l=50, r=20),
-            height=440,
         )
+        style_dark_fig(fig_line_pov, height=440)
         st.plotly_chart(fig_line_pov, use_container_width=True, key="viz_line_chart")
 
     with viz_r1_c2:
@@ -978,16 +1009,13 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Visualizations (Line,
         fig_heatmap = px.imshow(
             corr_matrix,
             text_auto=True,
-            color_continuous_scale=["#FAF6F0", "#C19A6B", "#5C3D28", "#2B2118"],
+            color_continuous_scale=["#241C16", "#7A4E2B", "#C48B5A", "#F2D5B8"],
             zmin=-1,
             zmax=1,
             title="Heatmap: Correlation Matrix of Poverty Indicators",
         )
-        fig_heatmap.update_layout(
-            paper_bgcolor="white",
-            margin=dict(t=60, b=50, l=50, r=20),
-            height=440,
-        )
+        fig_heatmap.update_layout(margin=dict(t=60, b=50, l=50, r=20))
+        style_dark_fig(fig_heatmap, height=440)
         st.plotly_chart(fig_heatmap, use_container_width=True, key="viz_heatmap_chart")
 
     # Row 2: Box Plot & Cluster Plot
@@ -1007,17 +1035,12 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Visualizations (Line,
                 "Threshold_2021": "Poverty Threshold 2021 (PHP)",
             },
             color_discrete_map={
-                "Region": "#5C3D28",
-                "Province": "#9C714D",
-                "Highly Urbanized City": "#C19A6B",
+                "Region": "#E6B88A",
+                "Province": "#C48B5A",
+                "Highly Urbanized City": "#9E6B40",
             },
         )
-        fig_box.update_layout(
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-            showlegend=False,
-            height=440,
-        )
+        style_dark_fig(fig_box, height=440, showlegend=False)
         st.plotly_chart(fig_box, use_container_width=True, key="viz_box_plot")
 
     with viz_r2_c2:
@@ -1057,17 +1080,15 @@ if nav_section in ["All Modules (Complete Dashboard)", "5. Visualizations (Line,
                 "Poor_Families_2021": "Poor Families 2021 (Thousands)",
             },
             color_discrete_map={
-                "Cluster 1: Low Magnitude Areas": "#C19A6B",
-                "Cluster 2: Moderate Magnitude Areas": "#7D5A3C",
-                "Cluster 3: High Magnitude Poverty Areas": "#2B2118",
+                "Cluster 1: Low Magnitude Areas": "#E6C19E",
+                "Cluster 2: Moderate Magnitude Areas": "#C48B5A",
+                "Cluster 3: High Magnitude Poverty Areas": "#8C5832",
             },
         )
         fig_cluster.update_layout(
-            plot_bgcolor="white",
-            paper_bgcolor="white",
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            height=440,
         )
+        style_dark_fig(fig_cluster, height=440)
         st.plotly_chart(fig_cluster, use_container_width=True, key="viz_cluster_plot")
 
 # ==========================================
@@ -1167,7 +1188,7 @@ if nav_section in ["All Modules (Complete Dashboard)", "6. Future Prediction (Po
                 name="Poverty Threshold (PHP)",
                 text=[f"₱{v:,.0f}" for v in forecast_table["Per Capita Poverty Threshold (PHP)"]],
                 textposition="top center",
-                line=dict(color="#5C3D28", width=3),
+                line=dict(color="#E6B88A", width=3),
                 marker=dict(size=9),
             )
         )
@@ -1176,19 +1197,23 @@ if nav_section in ["All Modules (Complete Dashboard)", "6. Future Prediction (Po
                 x=forecast_table["Period"],
                 y=forecast_table["Magnitude of Poor Families (Thousands)"],
                 name="Poor Families (Thousands)",
-                marker_color="rgba(184, 139, 99, 0.55)",
+                marker_color="rgba(196, 139, 90, 0.45)",
                 yaxis="y2",
             )
         )
         fig_forecast.update_layout(
             title=f"Future Poverty Forecast: {selected_area} (2018u – 2027)",
-            yaxis=dict(title="Per Capita Threshold (PHP)", gridcolor="#E2D5C6"),
-            yaxis2=dict(title="Poor Families (Thousands)", overlaying="y", side="right", showgrid=False),
-            plot_bgcolor="white",
-            paper_bgcolor="white",
+            yaxis=dict(title="Per Capita Threshold (PHP)"),
+            yaxis2=dict(
+                title="Poor Families (Thousands)",
+                overlaying="y",
+                side="right",
+                showgrid=False,
+                tickfont=dict(color=PLOT_FONT),
+            ),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            height=420,
         )
+        style_dark_fig(fig_forecast, height=420)
         st.plotly_chart(fig_forecast, use_container_width=True, key="future_forecast_chart")
 
     with fc_c2:
