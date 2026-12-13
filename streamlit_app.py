@@ -428,7 +428,8 @@ decent_work_df = load_decent_work_data()
 NAV_OPTIONS = [
     ("All Modules", "All Modules (Complete Dashboard)"),
     ("Descriptive Analytics", "1. Descriptive Analytics (Poverty)"),
-    ("Predictive Analytics", "2. Predictive Analytics & Comparison Matrix"),
+    ("Predictive Analytics", "2. Predictive Analytics (Gaussian Naive Bayes vs Decision Tree)"),
+    ("Comparison Table", "2B. Comparison Table (Model Performance Comparison)"),
     ("Confusion Matrices", "3. Confusion Matrices (Pic 1 & Pic 2)"),
     ("ROC Curve", "4. ROC Curve & AUC Analysis"),
     ("Visualizations", "5. Visualizations (Line, Heatmap, Box & Cluster)"),
@@ -789,22 +790,22 @@ if nav_section in ["All Modules (Complete Dashboard)", "1. Descriptive Analytics
         st.plotly_chart(fig_scatter, use_container_width=True, key="desc_scatter_chart")
 
 # ==========================================
-# 2. PREDICTIVE ANALYTICS & COMPARISON MATRIX (PIC 3)
+# 2. PREDICTIVE ANALYTICS & COMPARISON TABLE
 # ==========================================
-if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics & Comparison Matrix"]:
+metrics_df = pov_res["metrics"]
+nb_row_df = metrics_df[metrics_df["Model"] == "Gaussian Naive Bayes"][
+    ["Accuracy", "Precision", "Recall", "F1-Score"]
+]
+dt_row_df = metrics_df[metrics_df["Model"] == "Decision Tree"][
+    ["Accuracy", "Precision", "Recall", "F1-Score"]
+]
+comp_4_df = metrics_df.set_index("Model")[["Accuracy", "Precision", "Recall", "F1-Score"]]
+
+if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics (Gaussian Naive Bayes vs Decision Tree)"]:
     st.markdown(
-        '<div class="section-banner">2. Predictive Analytics & Comparison Matrix (Gaussian Naive Bayes vs Decision Tree)</div>',
+        '<div class="section-banner">2. Predictive Analytics — Gaussian Naive Bayes vs Decision Tree</div>',
         unsafe_allow_html=True,
     )
-
-    metrics_df = pov_res["metrics"]
-    nb_row_df = metrics_df[metrics_df["Model"] == "Gaussian Naive Bayes"][
-        ["Accuracy", "Precision", "Recall", "F1-Score"]
-    ]
-    dt_row_df = metrics_df[metrics_df["Model"] == "Decision Tree"][
-        ["Accuracy", "Precision", "Recall", "F1-Score"]
-    ]
-    comp_4_df = metrics_df.set_index("Model")[["Accuracy", "Precision", "Recall", "F1-Score"]]
 
     # 1st: Classification Reports
     m_col1, m_col2 = (st.container(), st.container()) if is_mobile else st.columns(2)
@@ -862,8 +863,11 @@ if nav_section in ["All Modules (Complete Dashboard)", "2. Predictive Analytics 
         style_blue_fig(fig_dt_bar)
         st.plotly_chart(fig_dt_bar, use_container_width=True, key="dt_bar_chart")
 
-    # 3rd: Pic 3 — Comparison Table + Matching Predictive Analysis Bar Chart
-    st.markdown("**Model Performance Comparison**")
+if nav_section in ["All Modules (Complete Dashboard)", "2B. Comparison Table (Model Performance Comparison)"]:
+    st.markdown(
+        '<div class="section-banner">Comparison Table — Model Performance Comparison</div>',
+        unsafe_allow_html=True,
+    )
     pic3_col1, pic3_col2 = (st.container(), st.container()) if is_mobile else st.columns([1.05, 1.25])
 
     with pic3_col1:
