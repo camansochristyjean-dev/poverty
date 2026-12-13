@@ -9,7 +9,6 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from sklearn.cluster import KMeans
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LogisticRegression
@@ -25,7 +24,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import GaussianNB
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder
 from sklearn.tree import DecisionTreeClassifier
 
 # ==========================================
@@ -432,7 +431,6 @@ NAV_OPTIONS = [
     ("Comparison Table", "2B. Comparison Table (Model Performance Comparison)"),
     ("Confusion Matrices", "3. Confusion Matrices (Pic 1 & Pic 2)"),
     ("ROC Curve", "4. ROC Curve & AUC Analysis"),
-    ("Visualizations", "5. Visualizations (Line, Heatmap, Box & Cluster)"),
     ("Future Prediction", "6. Future Prediction (Poverty Forecast)"),
     ("Dataset", "7. Dataset Explorer (Poverty & Decent Work)"),
 ]
@@ -1054,158 +1052,6 @@ if nav_section in ["All Modules (Complete Dashboard)", "4. ROC Curve & AUC Analy
         )
         style_blue_fig(fig_roc_dw)
         st.plotly_chart(fig_roc_dw, use_container_width=True, key="roc_dw_chart")
-
-# ==========================================
-# 5. VISUALIZATIONS (LINE CHART, HEATMAP, BOX PLOT, CLUSTER PLOT)
-# ==========================================
-if nav_section in ["All Modules (Complete Dashboard)", "5. Visualizations (Line, Heatmap, Box & Cluster)"]:
-    st.markdown(
-        '<div class="section-banner">5. Visualizations — Line Chart, Heatmap, Box Plot & Cluster Plot (Poverty Dataset)</div>',
-        unsafe_allow_html=True,
-    )
-
-    geo_label_map = {
-        0: "National (Philippines)",
-        1: "Region",
-        2: "Province",
-        3: "Highly Urbanized City",
-    }
-    viz_pov = poverty_df.copy()
-    viz_pov["Geo_Category"] = viz_pov["Geo_Level"].map(geo_label_map).fillna("Other")
-
-    # Row 1: Line Chart & Correlation Heatmap
-    viz_r1_c1, viz_r1_c2 = (st.container(), st.container()) if is_mobile else st.columns(2)
-
-    with viz_r1_c1:
-        reg_line_df = regional_data.sort_values(by="Threshold_2021", ascending=True).copy()
-        fig_line_pov = go.Figure()
-        fig_line_pov.add_trace(
-            go.Scatter(
-                x=reg_line_df["Region"],
-                y=reg_line_df["Threshold_2018"],
-                mode="lines+markers",
-                name="2018u Threshold (PHP)",
-                line=dict(color="#6BA8E5", width=2.5, dash="dash"),
-                marker=dict(size=7),
-            )
-        )
-        fig_line_pov.add_trace(
-            go.Scatter(
-                x=reg_line_df["Region"],
-                y=reg_line_df["Threshold_2021"],
-                mode="lines+markers",
-                name="2021 Threshold (PHP)",
-                line=dict(color="#185394", width=3),
-                marker=dict(size=8),
-            )
-        )
-        fig_line_pov.update_layout(
-            title="Line Chart: Per Capita Poverty Threshold Trajectory (2018u vs 2021)",
-            xaxis=dict(title="Region", tickangle=-35, tickfont=dict(size=10)),
-            yaxis=dict(title="Poverty Threshold (PHP)"),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            margin=dict(t=70, b=110, l=50, r=20),
-        )
-        style_blue_fig(fig_line_pov, height=440)
-        st.plotly_chart(fig_line_pov, use_container_width=True, key="viz_line_chart")
-
-    with viz_r1_c2:
-        heatmap_cols = [
-            "Threshold_2018",
-            "Threshold_2021",
-            "Poor_Families_2018",
-            "Poor_Families_2021",
-            "CV_2021",
-            "SE_2021",
-            "Threshold_Change_Pct",
-            "Poor_Families_Change_Pct",
-        ]
-        avail_heat_cols = [c for c in heatmap_cols if c in viz_pov.columns]
-        corr_matrix = viz_pov[avail_heat_cols].corr().round(2)
-        fig_heatmap = px.imshow(
-            corr_matrix,
-            text_auto=True,
-            color_continuous_scale=["#EFF5FB", "#7BB6EB", "#2B78C5", "#134278"],
-            zmin=-1,
-            zmax=1,
-            title="Heatmap: Correlation Matrix of Poverty Indicators",
-        )
-        fig_heatmap.update_layout(margin=dict(t=60, b=50, l=50, r=20))
-        style_blue_fig(fig_heatmap, height=440)
-        st.plotly_chart(fig_heatmap, use_container_width=True, key="viz_heatmap_chart")
-
-    # Row 2: Box Plot & Cluster Plot
-    viz_r2_c1, viz_r2_c2 = (st.container(), st.container()) if is_mobile else st.columns(2)
-
-    with viz_r2_c1:
-        box_src = viz_pov[viz_pov["Geo_Level"].isin([1, 2, 3])].copy()
-        fig_box = px.box(
-            box_src,
-            x="Geo_Category",
-            y="Threshold_2021",
-            color="Geo_Category",
-            points="all",
-            title="Box Plot: 2021 Poverty Threshold Distribution by Geographic Level",
-            labels={
-                "Geo_Category": "Geographic Classification",
-                "Threshold_2021": "Poverty Threshold 2021 (PHP)",
-            },
-            color_discrete_map={
-                "Region": "#2B78C5",
-                "Province": "#6BA8E5",
-                "Highly Urbanized City": "#134278",
-            },
-        )
-        style_blue_fig(fig_box, height=440, showlegend=False)
-        st.plotly_chart(fig_box, use_container_width=True, key="viz_box_plot")
-
-    with viz_r2_c2:
-        cluster_src = viz_pov[viz_pov["Geo_Level"] != 0].dropna(
-            subset=["Threshold_2021", "Poor_Families_2021", "Poor_Families_Change_Pct"]
-        ).copy()
-        km_features = cluster_src[["Threshold_2021", "Poor_Families_2021", "Poor_Families_Change_Pct"]]
-        km_scaler = StandardScaler()
-        km_scaled = km_scaler.fit_transform(km_features)
-        kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
-        cluster_src["Cluster_ID"] = kmeans.fit_predict(km_scaled)
-
-        c_order = (
-            cluster_src.groupby("Cluster_ID")["Poor_Families_2021"]
-            .mean()
-            .sort_values()
-            .index.tolist()
-        )
-        c_labels = {
-            c_order[0]: "Cluster 1: Low Magnitude Areas",
-            c_order[1]: "Cluster 2: Moderate Magnitude Areas",
-            c_order[2]: "Cluster 3: High Magnitude Poverty Areas",
-        }
-        cluster_src["Cluster"] = cluster_src["Cluster_ID"].map(c_labels)
-
-        fig_cluster = px.scatter(
-            cluster_src,
-            x="Threshold_2021",
-            y="Poor_Families_2021",
-            color="Cluster",
-            hover_name="Region",
-            hover_data=["Geo_Category", "Poor_Families_Change_Pct"],
-            size="Threshold_2021",
-            title="Cluster Plot: K-Means Segmentation (Threshold vs Poor Families 2021)",
-            labels={
-                "Threshold_2021": "Poverty Threshold 2021 (PHP)",
-                "Poor_Families_2021": "Poor Families 2021 (Thousands)",
-            },
-            color_discrete_map={
-                "Cluster 1: Low Magnitude Areas": "#7BB6EB",
-                "Cluster 2: Moderate Magnitude Areas": "#2B78C5",
-                "Cluster 3: High Magnitude Poverty Areas": "#134278",
-            },
-        )
-        fig_cluster.update_layout(
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        )
-        style_blue_fig(fig_cluster, height=440)
-        st.plotly_chart(fig_cluster, use_container_width=True, key="viz_cluster_plot")
 
 # ==========================================
 # 6. FUTURE PREDICTION (SEPARATE BUTTON & PAGE)
