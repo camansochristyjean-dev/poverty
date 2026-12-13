@@ -374,17 +374,7 @@ def get_logo_base64() -> str:
 ACTIVE_LOGO_B64 = get_logo_base64()
 
 st.markdown(
-    f"""
-    <div class="blue-header">
-        <div class="logo-frame">
-            <img src="data:image/png;base64,{ACTIVE_LOGO_B64}" alt="Poverty Awareness Action Support Logo" />
-        </div>
-        <div>
-            <h1>First Semester Per Capita Poverty Threshold and Magnitude of Poor Families with Measures of Precision, by Region, Province and Highly Urbanized Cities: 2018u and 2021</h1>
-            
-        </div>
-    </div>
-    """,
+    f'<div class="blue-header"><div class="logo-frame"><img src="data:image/png;base64,{ACTIVE_LOGO_B64}" alt="Poverty Awareness Action Support Logo" /></div><div><h1>First Semester Per Capita Poverty Threshold and Magnitude of Poor Families with Measures of Precision, by Region, Province and Highly Urbanized Cities: 2018u and 2021</h1></div></div>',
     unsafe_allow_html=True,
 )
 
@@ -454,15 +444,7 @@ if st.session_state.active_tab not in [full for _, full in NAV_OPTIONS]:
 
 with st.sidebar:
     st.markdown(
-        f"""
-        <div style="display:flex;align-items:center;gap:10px;padding:6px 4px 10px 4px;">
-            <img src="data:image/png;base64,{ACTIVE_LOGO_B64}" alt="Logo"
-                 style="width:38px;height:38px;border-radius:10px;border:1.5px solid #2B78C5;
-                        box-shadow:0 4px 10px rgba(24,83,148,0.16);object-fit:cover;
-                        filter:saturate(0.75) contrast(1.04) hue-rotate(175deg) brightness(1.03);" />
-            <span style="font-weight:800;font-size:1.05rem;color:#10233A;">Poverty Analytics</span>
-        </div>
-        """,
+        f'<div style="display:flex;align-items:center;gap:10px;padding:6px 4px 10px 4px;"><img src="data:image/png;base64,{ACTIVE_LOGO_B64}" alt="Logo" style="width:38px;height:38px;border-radius:10px;border:1.5px solid #2B78C5;box-shadow:0 4px 10px rgba(24,83,148,0.16);object-fit:cover;filter:saturate(0.75) contrast(1.04) hue-rotate(175deg) brightness(1.03);" /><span style="font-weight:800;font-size:1.05rem;color:#10233A;">Poverty Analytics</span></div>',
         unsafe_allow_html=True,
     )
     view_mode = st.radio(
@@ -708,13 +690,7 @@ kpis = [
 
 for col, (title, val, sub) in zip(kpi_cols, kpis):
     col.markdown(
-        f"""
-        <div class="kpi-card">
-            <div class="kpi-title">{title}</div>
-            <div class="kpi-value">{val}</div>
-            <div class="kpi-sub">{sub}</div>
-        </div>
-        """,
+        f'<div class="kpi-card"><div class="kpi-title">{title}</div><div class="kpi-value">{val}</div><div class="kpi-sub">{sub}</div></div>',
         unsafe_allow_html=True,
     )
 
